@@ -3,4 +3,8 @@ class BakedGoodSerializer < ActiveModel::Serializer
 
   has_many :reviews
   has_many :users
+
+  def image
+    object.image_url
+  end
 end

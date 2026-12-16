@@ -4,26 +4,7 @@ import Modal from './Modal'
 import Calendar from './Calendar'
 import EditOrderItems from './EditOrderItems'
 import OrderTotals from './OrderTotals'
-import { formatDate, whenText, money, paymentText } from './orderRules'
-
-const STATUS_LABELS = {
-    pending: 'Order placed',
-    ready: 'Ready for pickup',
-    picked_up: 'Picked up',
-    cancelled: 'Cancelled',
-}
-
-// Delivery orders use the same statuses with delivery wording.
-const DELIVERY_STATUS_LABELS = {
-    ...STATUS_LABELS,
-    ready: 'Out for delivery',
-    picked_up: 'Delivered',
-}
-
-function statusLabel(order) {
-    const labels = order.fulfillment === 'delivery' ? DELIVERY_STATUS_LABELS : STATUS_LABELS
-    return labels[order.status] || order.status
-}
+import { formatDate, whenText, money, paymentText, statusLabel } from './orderRules'
 
 
 

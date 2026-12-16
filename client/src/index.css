@@ -182,6 +182,11 @@ body {
 .carousel-content.show-4 > * {
   width: calc(100% / 4);
 }
+
+/* Crop rather than squash photos that aren't the carousel's shape. */
+.carousel-content img {
+  object-fit: cover;
+}
 /* About Page */
 
 .rachel img { 
@@ -301,6 +306,13 @@ body {
   padding: 40px;
   display: inline-block;
 }
+/* Baked good photos show as squares like the original menu pictures; uploads
+   in other shapes (e.g. Instagram's 4:5 portrait) are cropped from the center. */
+.foodImage, #bg-image {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
 .bg-page, .bp-page {
   display: flex;
 }
@@ -430,6 +442,127 @@ body {
   color: white;
 }
 
+.order-status-in_progress {
+  background: #FBEFD5;
+}
+
+.order-status-shipped {
+  background: #1D6947;
+  color: white;
+}
+
+.status-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.status-picker-button {
+  border: none;
+  cursor: pointer;
+}
+
+.status-picker-button:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px #DD798C;
+}
+
+.status-picker-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.status-picker-error {
+  max-width: 220px;
+  color: #B00020;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  text-align: right;
+}
+
+.order-status-unpaid {
+  background: #F3DFE3;
+  color: #8A4B57;
+}
+
+.checkout-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.reach-out-button {
+  font-size: 15px;
+  padding: 4px 12px;
+}
+
+.reach-out-modal {
+  width: min(480px, 80vw);
+}
+
+.reach-out-methods {
+  display: flex;
+  gap: 8px;
+}
+
+.reach-out-methods label {
+  padding: 6px 18px;
+  border: 1px solid #DD798C;
+  border-radius: 4px;
+  background: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.reach-out-methods label.active {
+  background: #DD798C;
+}
+
+.reach-out-methods label.disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.reach-out-methods input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reach-out-methods label:focus-within {
+  outline: 2px solid #1D6947;
+  outline-offset: 2px;
+}
+
+.address-modal-field input {
+  padding: 8px;
+  border: 1px solid #DD798C;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  color: #1D6947;
+}
+
+.reach-out-modal .address-modal-field {
+  min-width: 0;
+}
+
+.reach-out-hint {
+  margin: 0;
+  font-size: 16px;
+  font-style: italic;
+  text-align: center;
+}
+
+.admin-checkouts {
+  margin-top: 32px;
+}
+
+.admin-section-hint {
+  margin: -8px 0 16px;
+  font-size: 17px;
+}
+
 .order-status-picked_up {
   background: #F3DFE3;
 }
@@ -438,6 +571,34 @@ body {
   background: #F3DFE3;
   color: #8A4B57;
   text-decoration: line-through;
+}
+
+.admin-order-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.admin-order-filter {
+  padding: 6px 14px;
+  border: 1px solid #DD798C;
+  border-radius: 4px;
+  background: white;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.admin-order-filter.active {
+  background-color: #DD798C;
+}
+
+.order-customer {
+  margin: 0 0 8px;
+  font-size: 17px;
 }
 
 .order-notes {
@@ -981,6 +1142,51 @@ a.cart-checkout {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 16px;
   color: #1D6947;
+}
+
+.add-baked-good {
+  max-width: 600px;
+}
+
+.add-baked-good-photo img {
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  align-self: flex-start;
+}
+
+.add-baked-good-photo-empty {
+  padding: 40px 12px;
+  border: 2px dashed #DD798C;
+  background: #F3DFE3;
+  font-weight: normal;
+  text-align: center;
+}
+
+.add-baked-good-price {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.add-baked-good-price input {
+  width: 120px;
+}
+
+/* Title on the left, the admin's add button on the right of the same line. */
+.made-it-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-right: 40px;
+}
+
+.add-baked-good-link {
+  display: inline-block;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .checkout-fulfillment {

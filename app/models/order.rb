@@ -3,13 +3,27 @@ class Order < ApplicationRecord
     has_many :order_items, dependent: :destroy
     has_many :payments, dependent: :destroy
 
-    # awaiting_payment -> pending (paid; shown as "Order placed") -> ready -> picked_up,
-    # or cancelled while pending. Unpaid orders whose Stripe session lapses become expired.
-    # (For delivery orders, "ready" means out for delivery and "picked_up" means delivered.)
-    STATUSES = %w[awaiting_payment pending ready picked_up cancelled expired].freeze
+    # awaiting_payment -> pending (paid; "Order placed") -> in_progress -> ready ("Finished")
+    # -> picked_up (pickup orders) or shipped (delivery orders), or cancelled while pending.
+    # Picked up and shipped orders are complete. Unpaid orders whose Stripe session lapses
+    # become expired.
+    STATUSES = %w[awaiting_payment pending in_progress ready shipped picked_up cancelled expired].freeze
+
+    # Statuses the admin can move an order between, in order.
+    PICKUP_WORKFLOW = %w[pending in_progress ready picked_up].freeze
+    DELIVERY_WORKFLOW = %w[pending in_progress ready shipped].freeze
 
     # Orders the customer sees: placed and paid (or placed before payments existed).
     scope :visible, -> { where.not(status: %w[awaiting_payment expired]) }
+
+    # The latest checkout each customer started but never paid for, newest first.
+    # Skipped when the customer placed a paid order afterwards.
+    def self.abandoned_checkouts
+        unpaid = where(status: %w[awaiting_payment expired]).includes(:user, :order_items).order(created_at: :desc)
+        latest_per_user = unpaid.to_a.uniq(&:user_id)
+        last_paid_at = visible.where(user_id: latest_per_user.map(&:user_id)).group(:user_id).maximum(:created_at)
+        latest_per_user.reject { |o| last_paid_at[o.user_id] && last_paid_at[o.user_id] > o.created_at }
+    end
 
     FULFILLMENTS = %w[pickup delivery].freeze
 
@@ -27,6 +41,8 @@ class Order < ApplicationRecord
     validate :phone_format, if: :phone_needs_check?
     validate :date_present, unless: :delivery?
     validates :status, inclusion: { in: STATUSES }
+    validates :status, exclusion: { in: %w[shipped], message: "can only be shipped for delivery orders" }, unless: :delivery?
+    validates :status, exclusion: { in: %w[picked_up], message: "can only be picked up for pickup orders" }, if: -> { delivery? && will_save_change_to_status? }
     validates :email, format: { with: URI::MailTo::EMAIL_REGEXP, message: "doesn't look right" }, allow_blank: true
     # Only checked when the date is set or changed, so old orders can still be
     # cancelled or marked picked up after their pickup date has passed.
@@ -98,6 +114,28 @@ class Order < ApplicationRecord
     # Customers can reschedule, edit or cancel only until the order is ready.
     def changeable?
         status == "pending"
+    end
+
+    def workflow
+        delivery? ? DELIVERY_WORKFLOW : PICKUP_WORKFLOW
+    end
+
+    # The admin moves the order along (or back) its workflow. Cancelled or unpaid
+    # orders can't be changed here; cancelling goes through cancel! for the refund.
+    def admin_update_status!(new_status)
+        transaction do
+            lock!
+            unless workflow.include?(status)
+                errors.add(:base, "This order's status can't be changed because it's #{status.humanize.downcase}")
+                raise ActiveRecord::RecordInvalid, self
+            end
+            unless workflow.include?(new_status)
+                errors.add(:status, "isn't an option for a #{fulfillment} order")
+                raise ActiveRecord::RecordInvalid, self
+            end
+            update!(status: new_status)
+        end
+        self
     end
 
     def reschedule!(new_date)

@@ -30,12 +30,13 @@ function BakedGoodPage({user, onCartChange}){
     }, [params])
 
     useEffect(() => {
+        if (user && user.admin) return  // the admin has no cart
         setCartItem(undefined)
         fetch('/cart_items')
         .then(r => r.ok ? r.json() : Promise.reject())
         .then(items => setCartItem(items.find(i => i.baked_good_id === Number(params.id)) || null))
         .catch(() => setCartItem(null))
-    }, [params])
+    }, [params, user])
 
     // Runs one cart request; `apply` turns the response into the new cartItem.
     function updateCart(request, apply) {
@@ -123,7 +124,7 @@ function BakedGoodPage({user, onCartChange}){
                     <img id='bg-image' src={bakedGood.image} alt={bakedGood.name} />
                     <div>
                         <span id='bg-price'>Price: ${bakedGood.price}</span>&nbsp;&nbsp;&nbsp;
-                        {cartItem ? (
+                        {user && user.admin ? null : cartItem ? (
                             <span className='cart-stepper' role='group' aria-label={`${bakedGood.name} in your cart`}>
                                 <button onClick={() => changeCartQuantity(cartItem.quantity - 1)} disabled={cartBusy}
                                     aria-label={cartItem.quantity === 1 ? 'Remove from cart' : 'Remove one'}>−</button>

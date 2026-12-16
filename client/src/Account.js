@@ -3,8 +3,24 @@ import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
 import { Link} from 'react-router-dom'
 import OrderHistory from './OrderHistory'
+import AdminOrders from './AdminOrders'
+import AdminCheckouts from './AdminCheckouts'
 
+// The shop admin sees every placed order instead of their own orders, reviews and comments.
 function Account({user}){
+    if (user.admin) {
+        return (
+            <div>
+                <h2 className='user-name'>Hello {user.name}! Here are all the orders placed so far.</h2>
+                <AdminOrders />
+                <AdminCheckouts />
+            </div>
+        )
+    }
+    return <CustomerAccount user={user} />
+}
+
+function CustomerAccount({user}){
 
     const [reviews, setReviews] = useState([])
     const [comments, setComments] = useState([])

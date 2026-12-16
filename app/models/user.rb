@@ -14,4 +14,17 @@ class User < ApplicationRecord
 
     validates :username, presence: true, uniqueness: true
     validates :name, presence: true
+
+    # Usernames nobody can sign up with, so no one can pass as the shop admin.
+    # Checked ignoring case and surrounding spaces; existing accounts aren't affected.
+    RESERVED_USERNAMES = %w[admin administrator].freeze
+    validate :username_not_reserved, on: :create
+
+    private
+
+    def username_not_reserved
+        if RESERVED_USERNAMES.include?(username.to_s.strip.downcase)
+            errors.add(:username, "isn't available")
+        end
+    end
 end

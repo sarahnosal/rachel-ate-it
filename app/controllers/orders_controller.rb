@@ -3,6 +3,7 @@
 # see StripePayments.
 class OrdersController < ApplicationController
     rescue_from Stripe::StripeError, StripePayments::Error, with: :render_payment_error
+    before_action :forbid_admin, only: [:create]
 
     def index
         render json: @current_user.orders.visible.includes(:order_items, :payments).order(created_at: :desc)

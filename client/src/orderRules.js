@@ -75,3 +75,24 @@ export function paymentText(order) {
     const refunded = order.refunded > 0 ? ` · ${money(order.refunded)} refunded` : ''
     return `Paid ${money(order.paid)} by card${refunded}`
 }
+
+// Order status names, shown to customers and the admin. Mirrors Order::STATUSES.
+const STATUS_LABELS = {
+    pending: 'Order Placed',
+    in_progress: 'In Progress',
+    ready: 'Finished – Awaiting Pickup',
+    shipped: 'Shipped',
+    picked_up: 'Picked Up',
+    cancelled: 'Cancelled',
+}
+
+const DELIVERY_STATUS_LABELS = {
+    ...STATUS_LABELS,
+    ready: 'Finished – Preparing for Delivery',
+    picked_up: 'Completed', // not used for delivery anymore; older orders may still have it
+}
+
+export function statusLabel(order, status = order.status) {
+    const labels = order.fulfillment === 'delivery' ? DELIVERY_STATUS_LABELS : STATUS_LABELS
+    return labels[status] || status
+}

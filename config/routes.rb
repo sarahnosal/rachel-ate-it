@@ -11,11 +11,17 @@ Rails.application.routes.draw do
   resources :users, only: [:index, :create, :destroy]
   resources :baked_goods do
     resources :reviews
+    get :photo, on: :member
   end
   resources :blogs do
     resources :comments
   end
   
+  namespace :admin do
+    resources :orders, only: [:index, :update]
+    resources :checkouts, only: [:index]
+  end
+
   post '/stripe/webhook', to: 'stripe_webhooks#create'
 
   post '/signup', to: 'users#create'

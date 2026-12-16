@@ -3,12 +3,17 @@ import Box from '@mui/material/Box';
 import { Link} from 'react-router-dom'
 
  
-function MadeIt({bakedGoods}){
+function MadeIt({bakedGoods, user}){
 
 
     return (
         <div className='made-it'>
-            <h2 id='food-title'>Rachel Made It</h2>
+            <div className='made-it-header'>
+                <h2 id='food-title'>Rachel Made It</h2>
+                {user && user.admin && (
+                    <Link to='/made-it/new' className='cart-checkout add-baked-good-link'>+ Add a baked good</Link>
+                )}
+            </div>
             <ul className='bakedgoods-list'>
                 {bakedGoods.map((bakedGood) => (
                    <Box key={bakedGood.id} sx={{display: 'inline-flex', alignItems: 'center', padding: '20px'}} className='foodItem'>

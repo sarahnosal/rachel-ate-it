@@ -21,6 +21,7 @@ function Header({setUser, user, cartCount}) {
             <p id='phrase'>...so you know it's good!</p>
             <span id='welcome' >
                 Welcome, {user.name}!
+                {!user.admin && (
                 <Link to='/cart' className='cart-icon-link'
                     aria-label={`View your cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
                     title='Your cart'>
@@ -36,6 +37,7 @@ function Header({setUser, user, cartCount}) {
                         )}
                     </svg>
                 </Link>
+                )}
             </span>
             <Link id='nav-links-button' to='/home'>
                 <Button

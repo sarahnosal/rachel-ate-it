@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react'
-import { Route} from 'react-router-dom'
+import { Route, Redirect } from 'react-router-dom'
 import Carousel from './Carousel'
 import About from './About'
 import MadeIt from './MadeIt'
@@ -11,6 +11,7 @@ import Account from './Account'
 import Cart from './Cart'
 import Checkout from './Checkout'
 import CheckoutComplete from './CheckoutComplete'
+import AddBakedGood from './AddBakedGood'
 
 function HomePage({user, onCartChange}) {
     const [blogs, setBlogs] = useState([])
@@ -62,7 +63,12 @@ function HomePage({user, onCartChange}) {
 
             </Route>
             <Route exact path='/made-it'>
-                <MadeIt bakedGoods={bakedGoods} />
+                <MadeIt bakedGoods={bakedGoods} user={user} />
+            </Route>
+            <Route exact path='/made-it/new'>
+                {user.admin
+                    ? <AddBakedGood onAdded={bg => setBakedGoods(goods => [...goods, bg])} />
+                    : <Redirect to='/made-it' />}
             </Route>
             <Route exact path='/ate-it'>
                 <AteIt blogs={blogs} />
@@ -73,16 +79,25 @@ function HomePage({user, onCartChange}) {
             <Route exact path='/account'>
                 <Account user={user} allUsers={allUsers}/> 
             </Route>
-            <Route exact path='/cart'>
-                <Cart onCartChange={onCartChange} />
-            </Route>
-            <Route exact path='/checkout/complete'>
-                <CheckoutComplete onCartChange={onCartChange} />
-            </Route>
-            <Route exact path='/checkout'>
-                <Checkout user={user} />
-            </Route>
-            <Route exact path='/made-it/:id'>
+            {user.admin ? (
+                // The admin doesn't shop; send cart and checkout links to the orders list.
+                <Route exact path={['/cart', '/checkout', '/checkout/complete']}>
+                    <Redirect to='/account' />
+                </Route>
+            ) : (
+                <>
+                    <Route exact path='/cart'>
+                        <Cart onCartChange={onCartChange} />
+                    </Route>
+                    <Route exact path='/checkout/complete'>
+                        <CheckoutComplete onCartChange={onCartChange} />
+                    </Route>
+                    <Route exact path='/checkout'>
+                        <Checkout user={user} />
+                    </Route>
+                </>
+            )}
+            <Route exact path='/made-it/:id(\d+)'>
                     <BakedGoodPage user={user} onCartChange={onCartChange} />
             </Route>
             <Route exact path='/ate-it/:id'>

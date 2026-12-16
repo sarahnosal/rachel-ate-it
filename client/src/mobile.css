@@ -138,6 +138,13 @@
         margin-left: 10px;
         margin-top: 10px;
     }
+    .made-it-header {
+        padding-right: 10px;
+    }
+    .add-baked-good-link {
+        font-size: 16px;
+        padding: 6px 12px;
+    }
     .foodName, .blogName {
         font-size: 1em;
     }

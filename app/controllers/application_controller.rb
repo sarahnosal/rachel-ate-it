@@ -18,4 +18,14 @@ class ApplicationController < ActionController::API
   def authorize
     return render json: { errors: "Not authorized" }, status: :unauthorized unless current_user
   end
+
+  # For the shop admin's pages.
+  def require_admin
+    render json: { errors: "Not authorized" }, status: :forbidden unless @current_user.admin?
+  end
+
+  # For shopping actions: the admin account runs the shop and doesn't place orders.
+  def forbid_admin
+    render json: { errors: ["The admin account can't shop"] }, status: :forbidden if @current_user.admin?
+  end
 end

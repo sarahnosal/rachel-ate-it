@@ -10,11 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_15_180000) do
+ActiveRecord::Schema.define(version: 2026_12_16_190000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "plpgsql"
+
+  create_table "baked_good_photos", force: :cascade do |t|
+    t.bigint "baked_good_id", null: false
+    t.binary "data", null: false
+    t.string "content_type", null: false
+    t.integer "byte_size", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["baked_good_id"], name: "index_baked_good_photos_on_baked_good_id", unique: true
+  end
 
   create_table "baked_goods", force: :cascade do |t|
     t.string "name"
@@ -114,9 +124,11 @@ ActiveRecord::Schema.define(version: 2026_12_15_180000) do
     t.string "password_digest"
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+    t.boolean "admin", default: false, null: false
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "baked_good_photos", "baked_goods"
   add_foreign_key "cart_items", "baked_goods"
   add_foreign_key "cart_items", "users"
   add_foreign_key "order_items", "baked_goods"

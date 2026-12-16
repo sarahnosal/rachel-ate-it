@@ -1,5 +1,6 @@
 # Every action is scoped to the logged-in user's cart (authorize runs first).
 class CartItemsController < ApplicationController
+    before_action :forbid_admin
 
     def index
         render json: @current_user.cart_items.includes(:baked_good).order(:created_at)

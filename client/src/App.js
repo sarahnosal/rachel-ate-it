@@ -28,8 +28,9 @@ function App() {
       .catch(() => {})
   }, [])
 
+  // The admin has no cart.
   useEffect(() => {
-    if (user) refreshCartCount()
+    if (user && !user.admin) refreshCartCount()
     else setCartCount(0)
   }, [user, refreshCartCount])
 
