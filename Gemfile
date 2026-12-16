@@ -49,3 +49,7 @@ group :test do
 end
 
 gem "active_model_serializers", "~> 0.10.12"
+
+gem "stripe", "~> 12.6"  # newer versions need a newer Ruby than 2.7
+
+gem "dotenv-rails", "~> 2.8", :groups => [:development, :test]

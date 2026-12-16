@@ -6,7 +6,7 @@ import Review from './Review'
 import Button from '@mui/material/Button';
 
 
-function BakedGoodPage({user}){
+function BakedGoodPage({user, onCartChange}){
     const params= useParams()
     const [bakedGood, setBakedGood]= useState({})
     const [isOpen, setIsOpen] = useState(false)
@@ -14,6 +14,11 @@ function BakedGoodPage({user}){
     const [comment, setComment] = useState("")
     const [reviews, setReviews] = useState([])
     const [errors, setErrors] = useState([])
+    // This baked good's entry in the user's cart: undefined while loading,
+    // null when it isn't in the cart, otherwise the cart item ({ id, quantity, ... })
+    const [cartItem, setCartItem] = useState(undefined)
+    const [cartBusy, setCartBusy] = useState(false)
+    const [cartError, setCartError] = useState("")
        
     useEffect(() => {
         fetch(`/baked_goods/${params.id}`)
@@ -23,6 +28,47 @@ function BakedGoodPage({user}){
             setReviews(data.reviews)
         })
     }, [params])
+
+    useEffect(() => {
+        setCartItem(undefined)
+        fetch('/cart_items')
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(items => setCartItem(items.find(i => i.baked_good_id === Number(params.id)) || null))
+        .catch(() => setCartItem(null))
+    }, [params])
+
+    // Runs one cart request; `apply` turns the response into the new cartItem.
+    function updateCart(request, apply) {
+        setCartBusy(true)
+        setCartError("")
+        request()
+        .then(r => r.ok ? apply(r) : Promise.reject())
+        .then(newItem => {
+            setCartItem(newItem)
+            onCartChange()
+        })
+        .catch(() => setCartError("Couldn't update your cart. Please try again."))
+        .finally(() => setCartBusy(false))
+    }
+
+    const jsonRequest = (url, method, body) => () => fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    })
+
+    function addToCart() {
+        updateCart(jsonRequest('/cart_items', 'POST', { baked_good_id: bakedGood.id, quantity: 1 }), r => r.json())
+    }
+
+    function changeCartQuantity(quantity) {
+        if (quantity < 1) {
+            // Going below 1 takes it out of the cart, which brings back Add to Cart
+            updateCart(() => fetch(`/cart_items/${cartItem.id}`, { method: 'DELETE' }), () => null)
+        } else {
+            updateCart(jsonRequest(`/cart_items/${cartItem.id}`, 'PATCH', { quantity }), r => r.json())
+        }
+    }
 
     function closeModal() {
         setIsOpen(false)
@@ -77,11 +123,24 @@ function BakedGoodPage({user}){
                     <img id='bg-image' src={bakedGood.image} alt={bakedGood.name} />
                     <div>
                         <span id='bg-price'>Price: ${bakedGood.price}</span>&nbsp;&nbsp;&nbsp;
-                        <Button variant='contained'sx={[{
-                            '&:hover': {
-                                backgroundColor: '#F0BEC8', border: 1, borderColor: '#DD798C'
-                            },
-                        }, {fontWeight: 'bold', fontFamily: 'Cormorant SC', color: '#1D6947', background: '#DD798C'}]}>Add to Cart</Button><br />< br/>
+                        {cartItem ? (
+                            <span className='cart-stepper' role='group' aria-label={`${bakedGood.name} in your cart`}>
+                                <button onClick={() => changeCartQuantity(cartItem.quantity - 1)} disabled={cartBusy}
+                                    aria-label={cartItem.quantity === 1 ? 'Remove from cart' : 'Remove one'}>−</button>
+                                <span className='cart-stepper-count' aria-live='polite'>{cartItem.quantity}</span>
+                                <button onClick={() => changeCartQuantity(cartItem.quantity + 1)} disabled={cartBusy}
+                                    aria-label='Add one more'>+</button>
+                            </span>
+                        ) : (
+                            <Button variant='contained'sx={[{
+                                '&:hover': {
+                                    backgroundColor: '#F0BEC8', border: 1, borderColor: '#DD798C'
+                                },
+                            }, {fontWeight: 'bold', fontFamily: 'Cormorant SC', color: '#1D6947', background: '#DD798C'}]}
+                            onClick={addToCart} disabled={cartBusy || cartItem === undefined}>Add to Cart</Button>
+                        )}
+                        {cartError && <span className='cart-message'>{cartError}</span>}
+                        <br />< br/>
                         <p id='bg-description'>Description: {bakedGood.description}</p><br />
                         <Button variant='contained' sx={[{
                             '&:hover': {

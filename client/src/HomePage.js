@@ -8,8 +8,11 @@ import AteIt from './AteIt'
 import BakedGoodPage from './BakedGoodPage'
 import BlogPage from './BlogPage'
 import Account from './Account'
+import Cart from './Cart'
+import Checkout from './Checkout'
+import CheckoutComplete from './CheckoutComplete'
 
-function HomePage({user}) {
+function HomePage({user, onCartChange}) {
     const [blogs, setBlogs] = useState([])
     const [bakedGoods, setBakedGoods] = useState([])
     const [allUsers, setAllUsers] = useState([])
@@ -44,7 +47,7 @@ function HomePage({user}) {
 
     return (
         <div >
-            <Route exact path='/home'>
+            <Route exact path={['/', '/home']}>
                 <p className='blurb'>Welcome to Rachel Ate It! Here you can explore the various baked goods that Rachel has made as well as the highlights of all the delicious dishes she's eaten. </p>
                 <h2 id='food-title'>Rachel Made It!</h2>
                 <div style={{ maxWidth: '100%', marginLeft: 'auto', marginRight: 'auto', marginTop: 10}}>
@@ -70,8 +73,17 @@ function HomePage({user}) {
             <Route exact path='/account'>
                 <Account user={user} allUsers={allUsers}/> 
             </Route>
+            <Route exact path='/cart'>
+                <Cart onCartChange={onCartChange} />
+            </Route>
+            <Route exact path='/checkout/complete'>
+                <CheckoutComplete onCartChange={onCartChange} />
+            </Route>
+            <Route exact path='/checkout'>
+                <Checkout user={user} />
+            </Route>
             <Route exact path='/made-it/:id'>
-                    <BakedGoodPage user={user} />
+                    <BakedGoodPage user={user} onCartChange={onCartChange} />
             </Route>
             <Route exact path='/ate-it/:id'>
                     <BlogPage user={user}/>

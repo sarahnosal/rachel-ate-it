@@ -1,6 +1,13 @@
 Rails.application.routes.draw do
   resources :comments
   resources :reviews
+  resources :cart_items, only: [:index, :create, :update, :destroy]
+  resources :orders, only: [:index, :create, :update] do
+    get :confirm_payment, on: :collection
+    patch :cancel, on: :member
+    patch :items, on: :member, action: :update_items
+    patch :address, on: :member, action: :update_address
+  end
   resources :users, only: [:index, :create, :destroy]
   resources :baked_goods do
     resources :reviews
@@ -9,6 +16,8 @@ Rails.application.routes.draw do
     resources :comments
   end
   
+  post '/stripe/webhook', to: 'stripe_webhooks#create'
+
   post '/signup', to: 'users#create'
   get 'me', to: 'users#me'
   post 'login', to: 'sessions#create'

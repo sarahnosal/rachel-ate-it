@@ -1,0 +1,285 @@
+class Order < ApplicationRecord
+    belongs_to :user
+    has_many :order_items, dependent: :destroy
+    has_many :payments, dependent: :destroy
+
+    # awaiting_payment -> pending (paid; shown as "Order placed") -> ready -> picked_up,
+    # or cancelled while pending. Unpaid orders whose Stripe session lapses become expired.
+    # (For delivery orders, "ready" means out for delivery and "picked_up" means delivered.)
+    STATUSES = %w[awaiting_payment pending ready picked_up cancelled expired].freeze
+
+    # Orders the customer sees: placed and paid (or placed before payments existed).
+    scope :visible, -> { where.not(status: %w[awaiting_payment expired]) }
+
+    FULFILLMENTS = %w[pickup delivery].freeze
+
+    DELIVERY_FEE = 10
+    FREE_DELIVERY_AT = 200  # items subtotal of this much or more gets free delivery
+
+    before_validation :normalize_phone
+
+    validates :name, :email, presence: true
+    validates :fulfillment, inclusion: { in: FULFILLMENTS, message: "must be pickup or delivery" }
+    validates :delivery_address, presence: true, if: :delivery?
+    # Checked when the order is placed or the phone changes, so older orders
+    # without a valid phone can still be edited or cancelled.
+    validates :phone, presence: { message: "is required for delivery" }, if: -> { delivery? && phone_needs_check? }
+    validate :phone_format, if: :phone_needs_check?
+    validate :date_present, unless: :delivery?
+    validates :status, inclusion: { in: STATUSES }
+    validates :email, format: { with: URI::MailTo::EMAIL_REGEXP, message: "doesn't look right" }, allow_blank: true
+    # Only checked when the date is set or changed, so old orders can still be
+    # cancelled or marked picked up after their pickup date has passed.
+    validate :pickup_date_not_in_past, if: :will_save_change_to_pickup_date?
+
+    # Builds an unpaid order from the user's cart. The cart is emptied once the
+    # order is paid for (see mark_paid!), so backing out of payment keeps it.
+    def self.place_from_cart!(user, attrs)
+        cart = user.cart_items.includes(:baked_good)
+        order = user.orders.new(attrs)
+        order.status = "awaiting_payment"
+        if order.delivery?
+            order.pickup_date = nil  # delivery gets a 5-7 business day estimate (shown by the client) instead of a chosen date
+        else
+            order.delivery_address = nil
+        end
+        if cart.empty?
+            order.errors.add(:base, "Your cart is empty")
+            raise ActiveRecord::RecordInvalid, order
+        end
+
+        transaction do
+            cart.each do |item|
+                order.order_items.build(
+                    baked_good: item.baked_good,
+                    name: item.baked_good.name,
+                    price: item.baked_good.price,
+                    quantity: item.quantity
+                )
+            end
+            order.apply_totals(order.order_items.sum { |i| i.price * i.quantity })
+            order.save!
+        end
+        order
+    end
+
+    # Called once the first payment succeeds.
+    def mark_paid!
+        return unless status == "awaiting_payment"
+        transaction do
+            update!(status: "pending")
+            user.cart_items.destroy_all
+            # Any other unpaid checkout for this cart is now stale.
+            user.orders.where(status: "awaiting_payment").where.not(id: id).find_each do |other|
+                StripePayments.expire_pending_sessions!(other)
+                other.update!(status: "expired")
+            end
+        end
+    end
+
+    # Money actually held for this order: card payments minus refunds, in cents.
+    def paid_cents
+        payments.charges.succeeded.sum(:amount_cents) - payments.refunds.succeeded.sum(:amount_cents)
+    end
+
+    def refunded_cents
+        payments.refunds.succeeded.sum(:amount_cents)
+    end
+
+    # Orders placed before card payments existed have no payments and are paid at pickup/delivery.
+    def paid_by_card?
+        payments.charges.succeeded.exists?
+    end
+
+    def delivery?
+        fulfillment == "delivery"
+    end
+
+    # Customers can reschedule, edit or cancel only until the order is ready.
+    def changeable?
+        status == "pending"
+    end
+
+    def reschedule!(new_date)
+        if delivery?
+            errors.add(:base, "Delivery orders don't have a date that can be changed")
+            raise ActiveRecord::RecordInvalid, self
+        end
+        ensure_changeable!
+        update!(pickup_date: new_date)
+    end
+
+    def update_address!(address)
+        unless delivery?
+            errors.add(:base, "Only delivery orders have an address")
+            raise ActiveRecord::RecordInvalid, self
+        end
+        transaction do
+            lock!
+            ensure_changeable!
+            update!(delivery_address: address.to_s.strip)
+        end
+        self
+    end
+
+    def self.delivery_fee_for(fulfillment, subtotal)
+        fulfillment == "delivery" && subtotal < FREE_DELIVERY_AT ? DELIVERY_FEE : 0
+    end
+
+    # Sets the delivery fee and total from the items subtotal.
+    def apply_totals(subtotal)
+        self.delivery_fee = Order.delivery_fee_for(fulfillment, subtotal)
+        self.total = subtotal + delivery_fee
+    end
+
+    def subtotal
+        total - delivery_fee
+    end
+
+    # Cancels the order and refunds everything paid.
+    def cancel!
+        transaction do
+            lock!
+            ensure_changeable!
+            StripePayments.expire_pending_sessions!(self)
+            StripePayments.refund_cents!(self, paid_cents) if paid_cents.positive?
+            update!(status: "cancelled")
+        end
+        self
+    end
+
+    # Changes the order's contents, settling the money for card-paid orders:
+    #   - total goes down: changes are saved and the difference refunded
+    #   - total goes up: nothing changes yet; returns { checkout_url:, amount_due_cents: }
+    #     and the changes are saved once the customer pays the difference
+    # Returns a hash describing what happened.
+    def change_items!(lines)
+        normalized, new_subtotal = prepare_items(lines)
+        ensure_changeable!
+        return { saved: apply_items!(normalized) } unless paid_by_card?
+
+        new_total_cents = (new_subtotal + Order.delivery_fee_for(fulfillment, new_subtotal)) * 100
+        diff = new_total_cents - paid_cents
+
+        if diff.positive?
+            url = StripePayments.start_difference_checkout!(self, diff, normalized)
+            { checkout_url: url, amount_due_cents: diff }
+        else
+            transaction do
+                apply_items!(normalized)
+                StripePayments.refund_cents!(self, -diff) if diff.negative?
+            end
+            { saved: self, refunded_cents: -diff }
+        end
+    end
+
+    # Applies already-validated item lines ([{ baked_good_id:, quantity: }]).
+    # Items already on the order keep the price they were ordered at; newly
+    # added items use today's price.
+    def apply_items!(lines)
+        wanted = lines.to_h { |l| [l[:baked_good_id].to_i, l[:quantity].to_i] }
+        baked_goods = BakedGood.where(id: wanted.keys).index_by(&:id)
+
+        transaction do
+            lock!  # so a status change can't slip in between the check and the save
+            ensure_changeable!
+
+            existing = order_items.index_by(&:baked_good_id)
+            existing.each { |id, item| item.destroy! unless wanted.key?(id) }
+            wanted.each do |id, qty|
+                if (item = existing[id])
+                    item.update!(quantity: qty)
+                else
+                    bg = baked_goods[id]
+                    order_items.create!(baked_good: bg, name: bg.name, price: bg.price, quantity: qty)
+                end
+            end
+
+            order_items.reset
+            apply_totals(order_items.sum("price * quantity"))
+            save!
+        end
+        self
+    end
+
+    # Checks and merges requested lines (a quantity of 0 removes the item).
+    # Returns [normalized lines, new items subtotal in dollars].
+    def prepare_items(lines)
+        wanted = Hash.new(0)
+        Array(lines).each do |line|
+            id = line[:baked_good_id].to_i
+            qty = line[:quantity].to_i
+            if qty.negative?
+                errors.add(:base, "Quantities can't be negative")
+                raise ActiveRecord::RecordInvalid, self
+            end
+            wanted[id] += qty
+        end
+        wanted.reject! { |_, qty| qty.zero? }
+
+        if wanted.empty?
+            errors.add(:base, "An order needs at least one item. To remove everything, cancel the order instead")
+            raise ActiveRecord::RecordInvalid, self
+        end
+
+        baked_goods = BakedGood.where(id: wanted.keys).index_by(&:id)
+        if baked_goods.size != wanted.size
+            errors.add(:base, "One of those items isn't available")
+            raise ActiveRecord::RecordInvalid, self
+        end
+
+        existing_prices = order_items.to_h { |i| [i.baked_good_id, i.price] }
+        subtotal = wanted.sum { |id, qty| (existing_prices[id] || baked_goods[id].price) * qty }
+        [wanted.map { |id, qty| { baked_good_id: id, quantity: qty } }, subtotal]
+    end
+
+    private
+
+    def phone_needs_check?
+        new_record? || will_save_change_to_phone?
+    end
+
+    # Accepts US numbers typed with spaces, dashes, dots, parentheses or a
+    # leading +1, and stores them as (555) 123-4567.
+    PHONE_CHARS = /\A[\d\s().+\-]+\z/
+    VALID_US_NUMBER = /\A[2-9]\d{2}[2-9]\d{6}\z/
+
+    def phone_digits
+        digits = phone.to_s.gsub(/\D/, "")
+        digits.length == 11 && digits.start_with?("1") ? digits[1..] : digits
+    end
+
+    def normalize_phone
+        self.phone = phone.to_s.strip.presence
+        return unless phone && phone.match?(PHONE_CHARS) && phone_digits.match?(VALID_US_NUMBER)
+        d = phone_digits
+        self.phone = "(#{d[0, 3]}) #{d[3, 3]}-#{d[6, 4]}"
+    end
+
+    def phone_format
+        return if phone.blank?
+        unless phone.match?(PHONE_CHARS) && phone_digits.match?(VALID_US_NUMBER)
+            errors.add(:phone, "must be a valid 10-digit US phone number")
+        end
+    end
+
+    def ensure_changeable!
+        return if changeable?
+        errors.add(:base, "This order can't be changed because it's #{status.humanize.downcase}")
+        raise ActiveRecord::RecordInvalid, self
+    end
+
+    # The server runs in UTC, so allow one day of slack for customers whose
+    # local "today" is still yesterday in UTC (e.g. US evenings).
+    def pickup_date_not_in_past
+        errors.add(:base, "#{date_label} can't be in the past") if pickup_date && pickup_date < Date.current.yesterday
+    end
+
+    def date_present
+        errors.add(:base, "#{date_label} can't be blank") if pickup_date.blank?
+    end
+
+    def date_label
+        delivery? ? "Delivery date" : "Pickup date"
+    end
+end

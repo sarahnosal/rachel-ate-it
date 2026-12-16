@@ -1,4 +1,35 @@
 @media only screen and (max-width: 900px) {
+    .calendar-grid {
+        grid-template-columns: repeat(7, 36px);
+    }
+    .calendar-day {
+        height: 36px;
+    }
+    .reschedule-modal {
+        min-width: 0;
+    }
+    .edit-items-modal .cancel-modal-summary,
+    .address-modal-field {
+        min-width: 0;
+    }
+    .edit-items-list li {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .edit-items-name {
+        flex-basis: 100%;
+    }
+    .modal:has(.edit-items-modal) {
+        width: calc(100vw - 32px);
+    }
+    /* Shared Modal has 50px inline padding; trim it so the calendar fits on phones */
+    .modal:has(.reschedule-modal) {
+        padding: 24px 16px !important;
+    }
+    .checkout-layout {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
     .header {
         display: inline-block;
     }

@@ -1,0 +1,204 @@
+import React, { useState, useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import OrderTotals from './OrderTotals'
+import { deliveryFee, isValidPhone, PHONE_ERROR, DELIVERY_ESTIMATE, deliveryEstimate } from './orderRules'
+
+// Local date as YYYY-MM-DD, for the date picker's minimum.
+function today() {
+    const d = new Date()
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+    return d.toISOString().slice(0, 10)
+}
+
+function Checkout({ user }) {
+    const [items, setItems] = useState(null)
+    const [loadError, setLoadError] = useState("")
+    // Coming back from Stripe without paying (?payment=cancelled) restores what they typed.
+    const paymentCancelled = new URLSearchParams(useLocation().search).get('payment') === 'cancelled'
+    const [form, setForm] = useState(() => {
+        const blank = {
+            name: user.name || "",
+            email: "",
+            phone: "",
+            fulfillment: "pickup",
+            delivery_address: "",
+            pickup_date: "",
+            notes: "",
+        }
+        try {
+            const saved = paymentCancelled && JSON.parse(sessionStorage.getItem('checkoutForm'))
+            return saved ? { ...blank, ...saved } : blank
+        } catch {
+            return blank
+        }
+    })
+    const [errors, setErrors] = useState([])
+    const [submitting, setSubmitting] = useState(false)
+    const [phoneTouched, setPhoneTouched] = useState(false)
+
+    useEffect(() => {
+        fetch('/cart_items')
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(setItems)
+        .catch(() => setLoadError("Couldn't load your cart."))
+    }, [])
+
+    function handleChange(e) {
+        setForm({ ...form, [e.target.name]: e.target.value })
+    }
+
+    const delivery = form.fulfillment === "delivery"
+
+    // Phone is required for delivery and optional for pickup, but must be valid if given.
+    function phoneProblem() {
+        const phone = form.phone.trim()
+        if (!phone) return delivery ? 'Phone is required for delivery' : null
+        return isValidPhone(phone) ? null : PHONE_ERROR
+    }
+
+    function handleSubmit(e) {
+        e.preventDefault()
+        const problem = phoneProblem()
+        if (problem) {
+            setPhoneTouched(true)
+            setErrors([problem])
+            return
+        }
+        setSubmitting(true)
+        setErrors([])
+        fetch('/orders', {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(delivery ? { ...form, pickup_date: "" } : { ...form, delivery_address: "" }),
+        })
+        .then(r => r.json().then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+            if (ok && data.checkout_url) {
+                // Off to Stripe to pay. The cart is emptied once payment succeeds.
+                sessionStorage.setItem('checkoutForm', JSON.stringify(form))
+                window.location.assign(data.checkout_url)
+            } else {
+                setErrors(data.errors || ["Something went wrong placing your order."])
+                setSubmitting(false)
+            }
+        })
+        .catch(() => {
+            setErrors(["Something went wrong placing your order."])
+            setSubmitting(false)
+        })
+    }
+
+    if (items === null) {
+        return <div className='cart checkout'><h2 id='food-title'>Checkout</h2><p>{loadError || "Loading..."}</p></div>
+    }
+
+    if (items.length === 0) {
+        return (
+            <div className='cart checkout'>
+                <h2 id='food-title'>Checkout</h2>
+                <p>Your cart is empty. <Link to='/made-it'>Find something sweet!</Link></p>
+            </div>
+        )
+    }
+
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+    const fee = deliveryFee(form.fulfillment, subtotal)
+    const total = subtotal + fee
+    const phoneError = phoneTouched ? phoneProblem() : null
+
+    return (
+        <div className='cart checkout'>
+            <h2 id='food-title'>Checkout</h2>
+            {paymentCancelled && (
+                <p className='checkout-notice'>Payment cancelled. You weren't charged, and your cart is just as you left it.</p>
+            )}
+            <div className='checkout-layout'>
+                <form className='checkout-form' onSubmit={handleSubmit}>
+                    <fieldset className='checkout-fulfillment'>
+                        <legend>How would you like to get your order?</legend>
+                        <label className={`checkout-fulfillment-option ${!delivery ? 'checked' : ''}`}>
+                            <input type='radio' name='fulfillment' value='pickup' checked={!delivery} onChange={handleChange} />
+                            <span>
+                                <strong>Pickup</strong><br />
+                                <span className='checkout-optional'>Pick it up from Rachel</span>
+                            </span>
+                        </label>
+                        <label className={`checkout-fulfillment-option ${delivery ? 'checked' : ''}`}>
+                            <input type='radio' name='fulfillment' value='delivery' checked={delivery} onChange={handleChange} />
+                            <span>
+                                <strong>Delivery</strong><br />
+                                <span className='checkout-optional'>Bring it to my door</span>
+                            </span>
+                        </label>
+                    </fieldset>
+
+                    <h3>{delivery ? 'Delivery details' : 'Pickup details'}</h3>
+                    <label>
+                        Name
+                        <input name='name' value={form.name} onChange={handleChange} required />
+                    </label>
+                    <label>
+                        Email
+                        <input type='email' name='email' value={form.email} onChange={handleChange} required />
+                    </label>
+                    <label>
+                        <span>Phone {!delivery && <span className='checkout-optional'>(optional)</span>}</span>
+                        <input type='tel' name='phone' value={form.phone} onChange={handleChange}
+                            onBlur={() => setPhoneTouched(true)} required={delivery}
+                            placeholder='(555) 123-4567' aria-invalid={!!phoneError}
+                            className={phoneError ? 'input-invalid' : ''} />
+                        {phoneError && <span className='checkout-field-error'>{phoneError}</span>}
+                    </label>
+                    {delivery && (
+                        <label>
+                            Delivery address
+                            <textarea name='delivery_address' rows='3' value={form.delivery_address} onChange={handleChange}
+                                placeholder={'Street address, apt/unit\nCity, state, ZIP'} required />
+                        </label>
+                    )}
+                    {delivery ? (
+                        <div className='checkout-estimate'>
+                            <span className='checkout-estimate-label'>Estimated delivery</span>
+                            <span>{DELIVERY_ESTIMATE} <span className='checkout-optional'>(around {deliveryEstimate()})</span></span>
+                        </div>
+                    ) : (
+                        <label>
+                            Pickup date
+                            <input type='date' name='pickup_date' min={today()} value={form.pickup_date} onChange={handleChange} required />
+                        </label>
+                    )}
+                    <label>
+                        Notes <span className='checkout-optional'>(optional)</span>
+                        <textarea name='notes' rows='3' value={form.notes} onChange={handleChange}
+                            placeholder='Allergies, a message for the cake, etc.' />
+                    </label>
+                    {errors.length > 0 && (
+                        <ul className='checkout-errors'>
+                            {errors.map(err => <li key={err}>{err}</li>)}
+                        </ul>
+                    )}
+                    <button type='submit' className='cart-checkout' disabled={submitting}>
+                        {submitting ? 'Taking you to payment...' : `Continue to payment · $${total}`}
+                    </button>
+                    <p className='checkout-optional'>You'll pay by card on Stripe's secure checkout page.</p>
+                </form>
+
+                <div className='checkout-summary'>
+                    <h3>Order summary</h3>
+                    <ul className='checkout-summary-list'>
+                        {items.map(item => (
+                            <li key={item.id}>
+                                <span>{item.quantity} × {item.name}</span>
+                                <span>${item.price * item.quantity}</span>
+                            </li>
+                        ))}
+                    </ul>
+                    <OrderTotals fulfillment={form.fulfillment} subtotal={subtotal} fee={fee} showFreeHint />
+                    <Link to='/cart'>Edit cart</Link>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default Checkout

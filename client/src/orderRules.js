@@ -1,0 +1,77 @@
+// Mirrors the rules in app/models/order.rb so the page can show the right
+// fee and catch bad phone numbers before sending. The server has the final say.
+
+export const DELIVERY_FEE = 10
+export const FREE_DELIVERY_AT = 200 // items of this much or more get free delivery
+
+export function deliveryFee(fulfillment, subtotal) {
+    return fulfillment === 'delivery' && subtotal < FREE_DELIVERY_AT ? DELIVERY_FEE : 0
+}
+
+// US numbers, typed with spaces, dashes, dots, parentheses or a leading +1.
+export function isValidPhone(phone) {
+    if (!/^[\d\s().+-]+$/.test(phone)) return false
+    let digits = phone.replace(/\D/g, '')
+    if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1)
+    return /^[2-9]\d{2}[2-9]\d{6}$/.test(digits)
+}
+
+export const PHONE_ERROR = 'Phone must be a valid 10-digit US phone number'
+
+// Delivery arrives 5-7 business days (Mon-Fri) after the order is placed.
+export const DELIVERY_ESTIMATE = '5–7 business days'
+
+function addBusinessDays(date, days) {
+    const d = new Date(date)
+    while (days > 0) {
+        d.setDate(d.getDate() + 1)
+        if (d.getDay() !== 0 && d.getDay() !== 6) days--
+    }
+    return d
+}
+
+// "December 22 – 24" or "December 30 – January 1", from Date objects or "YYYY-MM-DD" strings.
+export function formatDateRange(from, to) {
+    const toDate = v => typeof v === 'string' ? new Date(v + 'T00:00') : v
+    const a = toDate(from), b = toDate(to)
+    const month = d => d.toLocaleDateString(undefined, { month: 'long' })
+    const left = `${month(a)} ${a.getDate()}`
+    const right = a.getMonth() === b.getMonth() ? `${b.getDate()}` : `${month(b)} ${b.getDate()}`
+    return `${left} – ${right}`
+}
+
+// Estimated delivery window for an order placed at `placedAt` (a Date or ISO
+// timestamp), counted in the customer's own time zone. Holidays aren't skipped.
+export function deliveryEstimate(placedAt = new Date()) {
+    const placed = new Date(placedAt)
+    return formatDateRange(addBusinessDays(placed, 5), addBusinessDays(placed, 7))
+}
+
+export function formatDate(isoDate) {
+    if (!isoDate) return ''
+    // Date-only strings ("2026-12-17") are parsed as UTC; pin them to local midnight.
+    const date = isoDate.length === 10 ? new Date(isoDate + 'T00:00') : new Date(isoDate)
+    return date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })
+}
+
+// When the customer gets the order: a chosen pickup date, or a delivery estimate.
+export function whenText(order) {
+    if (order.fulfillment === 'delivery') {
+        return `Estimated delivery ${deliveryEstimate(order.created_at)}`
+    }
+    return `Pickup ${formatDate(order.pickup_date)}`
+}
+
+// $110 or $12.50
+export function money(amount) {
+    const n = Number(amount)
+    return `$${Number.isInteger(n) ? n : n.toFixed(2)}`
+}
+
+// How the order is (or will be) paid for, for the order card.
+export function paymentText(order) {
+    if (!order.paid_by_card) return `Pay at ${order.fulfillment === 'delivery' ? 'delivery' : 'pickup'}`
+    if (order.status === 'cancelled') return `Refunded ${money(order.refunded)} to your card`
+    const refunded = order.refunded > 0 ? ` · ${money(order.refunded)} refunded` : ''
+    return `Paid ${money(order.paid)} by card${refunded}`
+}

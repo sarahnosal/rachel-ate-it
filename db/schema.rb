@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2022_02_28_111126) do
+ActiveRecord::Schema.define(version: 2026_12_15_180000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
@@ -35,12 +35,68 @@ ActiveRecord::Schema.define(version: 2022_02_28_111126) do
     t.datetime "updated_at", precision: 6, null: false
   end
 
+  create_table "cart_items", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "baked_good_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["baked_good_id"], name: "index_cart_items_on_baked_good_id"
+    t.index ["user_id", "baked_good_id"], name: "index_cart_items_on_user_id_and_baked_good_id", unique: true
+    t.index ["user_id"], name: "index_cart_items_on_user_id"
+  end
+
   create_table "comments", force: :cascade do |t|
     t.integer "blog_id"
     t.integer "user_id"
     t.string "bcomment"
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+  end
+
+  create_table "order_items", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "baked_good_id", null: false
+    t.string "name", null: false
+    t.integer "price", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["baked_good_id"], name: "index_order_items_on_baked_good_id"
+    t.index ["order_id"], name: "index_order_items_on_order_id"
+  end
+
+  create_table "orders", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "email", null: false
+    t.string "phone"
+    t.date "pickup_date"
+    t.text "notes"
+    t.integer "total", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.string "status", default: "pending", null: false
+    t.string "fulfillment", default: "pickup", null: false
+    t.text "delivery_address"
+    t.integer "delivery_fee", default: 0, null: false
+    t.index ["user_id"], name: "index_orders_on_user_id"
+  end
+
+  create_table "payments", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.string "kind", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "amount_cents", null: false
+    t.integer "refunded_cents", default: 0, null: false
+    t.string "stripe_checkout_session_id"
+    t.string "stripe_payment_intent_id"
+    t.string "stripe_refund_id"
+    t.jsonb "pending_items"
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["order_id"], name: "index_payments_on_order_id"
+    t.index ["stripe_checkout_session_id"], name: "index_payments_on_stripe_checkout_session_id", unique: true
   end
 
   create_table "reviews", force: :cascade do |t|
@@ -61,4 +117,10 @@ ActiveRecord::Schema.define(version: 2022_02_28_111126) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "cart_items", "baked_goods"
+  add_foreign_key "cart_items", "users"
+  add_foreign_key "order_items", "baked_goods"
+  add_foreign_key "order_items", "orders"
+  add_foreign_key "orders", "users"
+  add_foreign_key "payments", "orders"
 end

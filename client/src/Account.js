@@ -2,6 +2,7 @@ import React, {useState, useEffect} from 'react'
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
 import { Link} from 'react-router-dom'
+import OrderHistory from './OrderHistory'
 
 function Account({user}){
 
@@ -31,6 +32,7 @@ function Account({user}){
     return(
         <div>
             <h2 className='user-name'>Hello {user.name}! Take a look at your account below! </h2>
+            <OrderHistory />
             <div className='account-reviews'>
                 <h3>Your Reviews:</h3>
                 <Grid container rowSpacing={2} columnSpacing={3}className='user-reviews-list'>

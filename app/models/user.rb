@@ -9,6 +9,9 @@ class User < ApplicationRecord
     has_many :comments
     has_many :blogs, through: :comments
 
+    has_many :cart_items, dependent: :destroy
+    has_many :orders, dependent: :destroy
+
     validates :username, presence: true, uniqueness: true
     validates :name, presence: true
 end

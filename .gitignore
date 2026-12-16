@@ -31,3 +31,6 @@
 /config/master.key
 
 /vendor/
+
+# Local secrets (Stripe keys etc.). See .env.example.
+.env
