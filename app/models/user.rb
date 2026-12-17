@@ -22,8 +22,9 @@ class User < ApplicationRecord
 
     # Usernames nobody can sign up with, so no one can pass as the shop admin.
     # Checked ignoring case and surrounding spaces; existing accounts aren't affected.
+    # Admin accounts (made by SiteSetup, never by signup) may use them.
     RESERVED_USERNAMES = %w[admin administrator].freeze
-    validate :username_not_reserved, on: :create
+    validate :username_not_reserved, on: :create, unless: :admin?
 
     private
 

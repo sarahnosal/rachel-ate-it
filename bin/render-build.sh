@@ -15,3 +15,7 @@ cp -a client/build/. public/
 # Last, so a failed build above never touches the database. (Render's free plan
 # has no pre-deploy step, so migrations run here; this works on paid plans too.)
 bundle exec rails db:migrate
+
+# On a brand-new database: loads the starting content and creates Rachel's
+# admin account (see app/services/site_setup.rb). Does nothing after that.
+bundle exec rails site_setup

@@ -44,6 +44,13 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # Rachel's admin account, created on the first deploy (app/services/site_setup.rb).
+      # The password is entered in the dashboard; it can be deleted after the first
+      # deploy, since an existing account is never changed.
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
       # Where Stripe sends customers back to after paying. Leave it empty to use the
       # site's onrender.com address; set it if you add your own domain.
       - key: APP_URL
