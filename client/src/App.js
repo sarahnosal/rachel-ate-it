@@ -1,6 +1,7 @@
 import './index.css';
 import './mobile.css'
 import React, { useCallback, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import HomePage from './HomePage';
 import Header from './Header';
 import { LoginPromptProvider } from './LoginPrompt'
@@ -35,13 +36,32 @@ function App() {
     else setCartCount(0)
   }, [user, refreshCartCount])
 
+  // Conversations with something new to read, shown on the header's envelope.
+  // Checked on each page change and every minute, so Rachel's replies turn up.
+  const [unreadMessages, setUnreadMessages] = useState(0)
+  const { pathname } = useLocation()
+
+  const refreshUnreadMessages = useCallback(() => {
+    fetch('/conversations/unread_count')
+      .then((r) => (r.ok ? r.json() : { count: 0 }))
+      .then((data) => setUnreadMessages(data.count))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!user) { setUnreadMessages(0); return }
+    refreshUnreadMessages()
+    const timer = setInterval(() => { if (!document.hidden) refreshUnreadMessages() }, 60000)
+    return () => clearInterval(timer)
+  }, [user, pathname, refreshUnreadMessages])
+
   // Otherwise logged-in users would briefly see the guest version of each page.
   if (!checkedLogin) return null
 
   return (
     <LoginPromptProvider setUser={setUser}>
-      <Header setUser={setUser} user={user} cartCount={cartCount}/>
-      <HomePage setUser={setUser} user={user} onCartChange={refreshCartCount}/>
+      <Header setUser={setUser} user={user} cartCount={cartCount} unreadMessages={unreadMessages}/>
+      <HomePage setUser={setUser} user={user} onCartChange={refreshCartCount} onMessagesRead={refreshUnreadMessages}/>
     </LoginPromptProvider>
   );
 }

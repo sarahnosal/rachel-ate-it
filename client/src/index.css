@@ -1764,3 +1764,484 @@ a.cart-checkout {
   font-size: 16px;
   text-align: center;
 }
+
+/* Messaging: header envelope, inbox, a conversation and the new-message form. */
+.messages-icon-link {
+  position: relative;
+}
+
+.messages-icon-count {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #1D6947;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Phones only; wider screens have the envelope in the header. */
+.menu-only-link {
+  display: none;
+}
+
+.menu-toggle-dot {
+  display: none;
+}
+
+.messages-page {
+  padding-bottom: 40px;
+}
+
+.messages-intro {
+  margin: 0 40px 12px;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 20px;
+}
+
+.messages-back {
+  display: inline-block;
+  margin: 20px 40px 0;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 18px;
+}
+
+.conversation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 800px;
+  margin: 0 40px;
+  padding: 0;
+  list-style: none;
+}
+
+.conversation-row {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 4px;
+  background: #F0BEC8;
+  color: #1D6947;
+  text-decoration: none;
+  font-family: 'Cormorant SC', serif;
+}
+
+.conversation-row:hover {
+  background: #EAAAB7;
+}
+
+.conversation-row.unread {
+  box-shadow: inset 4px 0 0 #1D6947;
+}
+
+.conversation-thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.conversation-thumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F3DFE3;
+  font-size: 28px;
+}
+
+.conversation-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.conversation-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.conversation-subject {
+  font-size: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-row.unread .conversation-subject {
+  font-weight: bold;
+}
+
+.unread-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #1D6947;
+  vertical-align: middle;
+}
+
+.conversation-time {
+  flex: none;
+  font-size: 16px;
+}
+
+.conversation-meta {
+  font-size: 16px;
+}
+
+.conversation-preview {
+  font-size: 17px;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-page #food-title {
+  margin-top: 10px;
+}
+
+.conversation-page-meta {
+  margin: 0 40px 16px;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 18px;
+}
+
+.conversation-page-meta a {
+  color: #1D6947;
+}
+
+.message-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 40px;
+  padding: 0;
+  list-style: none;
+}
+
+.message-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #1D6947;
+}
+
+.message-bubble.theirs {
+  align-self: flex-start;
+  background: #fff;
+  border-bottom-left-radius: 2px;
+}
+
+.message-bubble.mine {
+  align-self: flex-end;
+  background: #F0BEC8;
+  border-bottom-right-radius: 2px;
+}
+
+.message-sender {
+  font-family: 'Cormorant SC', serif;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.message-body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message-time {
+  align-self: flex-end;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.message-reply {
+  max-width: 760px;
+  margin: 20px 40px 0;
+}
+
+.message-reply label {
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 20px;
+}
+
+.new-message {
+  max-width: 640px;
+}
+
+.new-message-about {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #1D6947;
+  font-size: 18px;
+}
+
+.new-message-about img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.ask-rachel {
+  margin: 14px 0 0;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 18px;
+}
+
+.ask-rachel a,
+.order-message-link {
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-weight: bold;
+}
+
+.order-message-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 17px;
+}
+
+/* Custom orders: Rachel's form, the card in the conversation, and the cart badge. */
+.custom-badge {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 2px 0;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #1D6947;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+}
+
+.custom-badge-inline {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.cart-item-info .custom-badge {
+  display: table; /* its own line, under the name */
+  margin-bottom: 4px;
+}
+
+.custom-order-start .checkout-optional,
+.custom-order-form > p {
+  margin: 0;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 18px;
+}
+
+.cart-quantity-fixed span {
+  min-width: 2em;
+  text-align: center;
+}
+
+.custom-order-start {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 760px;
+  margin: 24px 40px 0;
+}
+
+.custom-order-form {
+  max-width: 760px;
+  margin: 24px 40px 0;
+  padding: 18px 20px;
+  border: 2px solid #1D6947;
+  border-radius: 6px;
+  background: #F0BEC8;
+  box-sizing: border-box;
+}
+
+.custom-order-form h3 {
+  margin: 0;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 24px;
+}
+
+.custom-order-form label {
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 20px;
+}
+
+.custom-order-form select {
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-order-numbers {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.custom-order-numbers input[name='quantity'] {
+  width: 90px;
+}
+
+.custom-order-total {
+  padding-bottom: 8px;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.custom-order-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: normal;
+}
+
+.custom-order-photo img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.custom-item-card {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+  padding: 12px;
+  border: 2px solid #1D6947;
+  border-radius: 8px;
+  background: #fff;
+  color: #1D6947;
+}
+
+.custom-item-card > img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.custom-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.custom-item-name {
+  font-family: 'Cormorant SC', serif;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.custom-item-description {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+.custom-item-price {
+  font-family: 'Cormorant SC', serif;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.custom-item-status {
+  font-family: 'Cormorant SC', serif;
+  font-size: 17px;
+}
+
+.custom-item-withdrawn {
+  opacity: 0.6;
+}
+
+.custom-item-withdrawn .custom-item-price {
+  text-decoration: line-through;
+}
+
+.custom-item-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.custom-item-button {
+  padding: 6px 16px;
+  font-size: 18px;
+}
+
+.custom-item-actions .order-action-link {
+  padding: 0;
+}
+
+/* Showcases: finished custom orders on the menu, shown off rather than sold. */
+.showcase-badge {
+  margin: 0 6px 0 0;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+.showcase-ask {
+  color: #1D6947;
+  font-weight: bold;
+}
+
+.custom-order-showcase-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid #1D6947;
+  background: #F3DFE3;
+  color: #1D6947;
+  font-family: 'Cormorant SC', serif;
+  font-size: 17px;
+}
+
+/* Set apart from the categories: it narrows whichever are checked. */
+.category-filter-panel .category-filter-custom {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid #DD798C;
+}
+
+.category-filter-panel label {
+  white-space: nowrap;
+}

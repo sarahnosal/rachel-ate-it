@@ -43,3 +43,8 @@ en:
         city: "City"
         state: "State"
         zip: "ZIP code"
+      message:
+        body: Message
+      conversation:
+        body: Message
+        baked_good: Baked good

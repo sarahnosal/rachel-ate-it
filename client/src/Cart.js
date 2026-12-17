@@ -53,16 +53,24 @@ function Cart({ onCartChange }) {
                 <>
                     {items.map(item => (
                         <div key={item.id} className='cart-item'>
-                            <Link to={`/made-it/${item.baked_good_id}`}><img src={item.image} alt={item.name} /></Link>
+                            <Link to={itemPath(item)}><img src={item.image} alt={item.name} /></Link>
                             <div className='cart-item-info'>
-                                <Link className='cart-item-name' to={`/made-it/${item.baked_good_id}`}>{item.name}</Link><br />
+                                <Link className='cart-item-name' to={itemPath(item)}>{item.name}</Link><br />
+                                {item.custom && <span className='custom-badge'>Custom order from Rachel</span>}
                                 <span>${item.price} each</span>
                             </div>
-                            <div className='cart-quantity'>
-                                <button onClick={() => changeQuantity(item, item.quantity - 1)} aria-label={`Remove one ${item.name}`}>−</button>
-                                <span>{item.quantity}</span>
-                                <button onClick={() => changeQuantity(item, item.quantity + 1)} aria-label={`Add one ${item.name}`}>+</button>
-                            </div>
+                            {item.custom ? (
+                                // Rachel set the quantity; changing it means messaging her.
+                                <div className='cart-quantity cart-quantity-fixed' title='Set by Rachel'>
+                                    <span>{item.quantity}</span>
+                                </div>
+                            ) : (
+                                <div className='cart-quantity'>
+                                    <button onClick={() => changeQuantity(item, item.quantity - 1)} aria-label={`Remove one ${item.name}`}>−</button>
+                                    <span>{item.quantity}</span>
+                                    <button onClick={() => changeQuantity(item, item.quantity + 1)} aria-label={`Add one ${item.name}`}>+</button>
+                                </div>
+                            )}
                             <span className='cart-item-info' style={{ flex: 'none' }}>${item.price * item.quantity}</span>
                             <button className='cart-remove' onClick={() => removeItem(item)}>Remove</button>
                         </div>
@@ -75,6 +83,11 @@ function Cart({ onCartChange }) {
             )}
         </div>
     )
+}
+
+// Custom items go back to the conversation they came from; menu items to their page.
+export function itemPath(item) {
+    return item.custom && item.conversation_id ? `/messages/${item.conversation_id}` : `/made-it/${item.baked_good_id}`
 }
 
 export default Cart

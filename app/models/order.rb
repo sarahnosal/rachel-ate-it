@@ -43,6 +43,9 @@ class Order < ApplicationRecord
     ZIP_FORMAT = /\A\d{5}(-\d{4})?\z/
 
     before_validation :normalize_phone
+    # Finished custom orders go on the menu as showcases. After commit, so a problem
+    # there can't undo the status change.
+    after_commit :showcase_custom_items, on: :update, if: -> { saved_change_to_status? && status.in?(%w[picked_up shipped]) }
     before_validation :normalize_address
 
     validates :name, :email, presence: true
@@ -298,6 +301,23 @@ class Order < ApplicationRecord
             errors.add(:base, "One of those items isn't available")
             raise ActiveRecord::RecordInvalid, self
         end
+        # Custom items can be removed, but not added or changed: Rachel set them.
+        ordered = order_items.to_h { |i| [i.baked_good_id, i.quantity] }
+        baked_goods.each_value do |bg|
+            if bg.showcase? && !ordered.key?(bg.id)
+                errors.add(:base, "One of those items isn't available")
+                raise ActiveRecord::RecordInvalid, self
+            end
+            next unless bg.custom?
+            unless ordered.key?(bg.id)
+                errors.add(:base, "One of those items isn't available")
+                raise ActiveRecord::RecordInvalid, self
+            end
+            if wanted[bg.id] != ordered[bg.id]
+                errors.add(:base, "Custom order quantities can't be changed. Message Rachel instead")
+                raise ActiveRecord::RecordInvalid, self
+            end
+        end
 
         existing = order_items.index_by(&:baked_good_id)
         normalized = wanted.map do |id, qty|
@@ -316,6 +336,14 @@ class Order < ApplicationRecord
 
     def phone_needs_check?
         new_record? || will_save_change_to_phone?
+    end
+
+    def showcase_custom_items
+        order_items.includes(:baked_good).each do |item|
+            item.baked_good&.showcase!
+        rescue ActiveRecord::RecordInvalid => e
+            Rails.logger.error("[showcase] Couldn't showcase baked good #{item.baked_good_id}: #{e.message}")
+        end
     end
 
     def address_needs_check?

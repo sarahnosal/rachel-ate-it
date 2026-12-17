@@ -13,6 +13,9 @@ class User < ApplicationRecord
 
     has_many :cart_items, dependent: :destroy
     has_many :orders, dependent: :destroy
+    has_many :conversations, dependent: :destroy  # with Rachel
+    # Made for them by Rachel. After orders, which refer to them.
+    has_many :custom_items, class_name: "BakedGood", foreign_key: :custom_for_id, dependent: :destroy
 
     validates :username, presence: true, uniqueness: true
     validates :name, presence: true

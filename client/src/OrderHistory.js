@@ -5,6 +5,7 @@ import Calendar from './Calendar'
 import EditOrderItems from './EditOrderItems'
 import OrderTotals from './OrderTotals'
 import { formatDate, whenText, money, paymentText, statusLabel } from './orderRules'
+import { itemPath } from './Cart'
 import AddressFields, { addressFrom, isAddressComplete, ADDRESS_PARTS } from './AddressFields'
 
 
@@ -285,7 +286,7 @@ function OrderHistory() {
                             <ul className='checkout-summary-list'>
                                 {order.order_items.map(item => (
                                     <li key={item.id}>
-                                        <Link to={`/made-it/${item.baked_good_id}`}>{item.quantity} × {item.name}</Link>
+                                        <Link to={itemPath(item)}>{item.quantity} × {item.name}</Link>
                                         <span>${item.price * item.quantity}</span>
                                     </li>
                                 ))}
@@ -297,6 +298,9 @@ function OrderHistory() {
                             <OrderTotals fulfillment={order.fulfillment} subtotal={order.subtotal} fee={order.delivery_fee} className='order-total' />
                             <p className='order-payment'>{paymentText(order)}</p>
                             {order.changeable && <OrderActions order={order} onUpdated={replaceOrder} onNotice={setNotice} />}
+                            <Link to={`/messages/new?order_id=${order.id}`} className='order-message-link'>
+                                Message Rachel about this order
+                            </Link>
                         </div>
                     ))}
                 </div>

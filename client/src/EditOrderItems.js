@@ -52,7 +52,7 @@ const MENU_PROPS = {
 // the same when it recalculates the total).
 function EditOrderItems({ order, busy, error, pricesVersion, onSave, onClose }) {
     const [lines, setLines] = useState(() =>
-        order.order_items.map(i => ({ baked_good_id: i.baked_good_id, name: i.name, price: i.price, quantity: i.quantity }))
+        order.order_items.map(i => ({ baked_good_id: i.baked_good_id, name: i.name, price: i.price, quantity: i.quantity, custom: i.custom }))
     )
     const [menu, setMenu] = useState(null)
     const [menuError, setMenuError] = useState("")
@@ -86,7 +86,8 @@ function EditOrderItems({ order, busy, error, pricesVersion, onSave, onClose }) 
     }
 
     const inOrder = new Set(lines.map(l => l.baked_good_id))
-    const addable = (menu || []).filter(b => !inOrder.has(b.id))
+    // Showcases of custom orders can't be bought.
+    const addable = (menu || []).filter(b => !inOrder.has(b.id) && !b.showcase)
     const subtotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0)
     const fee = deliveryFee(order.fulfillment, subtotal)
 
@@ -120,13 +121,20 @@ function EditOrderItems({ order, busy, error, pricesVersion, onSave, onClose }) 
                                     {line.name}<br />
                                     <span className='edit-items-price'>${line.price} each</span>
                                 </span>
-                                <span className='cart-quantity'>
-                                    <button type='button' onClick={() => setQuantity(line.baked_good_id, line.quantity - 1)}
-                                        aria-label={`Remove one ${line.name}`}>−</button>
-                                    <span>{line.quantity}</span>
-                                    <button type='button' onClick={() => setQuantity(line.baked_good_id, line.quantity + 1)}
-                                        aria-label={`Add one ${line.name}`}>+</button>
-                                </span>
+                                {line.custom ? (
+                                    // A custom order's quantity is Rachel's to set; it can only be removed.
+                                    <span className='cart-quantity cart-quantity-fixed' title='Set by Rachel'>
+                                        <span>{line.quantity}</span>
+                                    </span>
+                                ) : (
+                                    <span className='cart-quantity'>
+                                        <button type='button' onClick={() => setQuantity(line.baked_good_id, line.quantity - 1)}
+                                            aria-label={`Remove one ${line.name}`}>−</button>
+                                        <span>{line.quantity}</span>
+                                        <button type='button' onClick={() => setQuantity(line.baked_good_id, line.quantity + 1)}
+                                            aria-label={`Add one ${line.name}`}>+</button>
+                                    </span>
+                                )}
                                 <span className='edit-items-line-total'>${line.price * line.quantity}</span>
                                 <button type='button' className='cart-remove' onClick={() => setQuantity(line.baked_good_id, 0)}>Remove</button>
                             </li>

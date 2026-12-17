@@ -16,13 +16,19 @@ function MadeIt({bakedGoods, user}){
     const location = useLocation()
     const scrollToId = location.state?.scrollToId
     const selected = categoriesFromSearch(location.search)
-    const shown = selected.length === 0
-        ? bakedGoods
-        : bakedGoods.filter(bakedGood => selected.includes(bakedGood.category))
+    // ?custom=1 narrows the menu to custom creations (showcases of finished custom orders).
+    const customOnly = new URLSearchParams(location.search).get('custom') === '1'
+    const filtering = selected.length > 0 || customOnly
+    const shown = bakedGoods.filter(bakedGood =>
+        (selected.length === 0 || selected.includes(bakedGood.category)) && (!customOnly || bakedGood.showcase))
 
-    function changeFilter(categories) {
-        const search = categories.length ? `?category=${categories.join(',')}` : ''
-        history.replace(location.pathname + search)
+    function changeFilter(categories, custom = customOnly) {
+        const params = new URLSearchParams()
+        if (categories.length) params.set('category', categories.join(','))
+        if (custom) params.set('custom', '1')
+        // Commas left as they are, so the address reads ?category=cake,bars.
+        const search = params.toString().replace(/%2C/g, ',')
+        history.replace(location.pathname + (search ? `?${search}` : ''))
     }
 
     // Back from editing: show that item, just under the sticky header. This runs before
@@ -42,22 +48,27 @@ function MadeIt({bakedGoods, user}){
             <div className='made-it-header'>
                 <h2 id='food-title'>Rachel Made It</h2>
                 <div className='made-it-actions'>
-                    <CategoryFilter selected={selected} onChange={changeFilter} />
+                    <CategoryFilter selected={selected} onChange={changeFilter}
+                        customOnly={customOnly} onCustomChange={custom => changeFilter(selected, custom)} />
                     {user && user.admin && (
                         <Link to='/made-it/new' className='cart-checkout add-baked-good-link'>+ Add a baked good</Link>
                     )}
                 </div>
             </div>
-            {selected.length > 0 && (
+            {filtering && (
                 <p className='category-filter-summary' role='status'>
-                    Showing {selected.map(categoryLabel).join(', ')}
+                    Showing {customOnly ? 'custom creations' : ''}
+                    {customOnly && selected.length > 0 ? ' in ' : ''}
+                    {selected.map(categoryLabel).join(', ')}
                     {' '}({shown.length} {shown.length === 1 ? 'item' : 'items'})
                 </p>
             )}
-            {selected.length > 0 && shown.length === 0 && bakedGoods.length > 0 && (
+            {filtering && shown.length === 0 && bakedGoods.length > 0 && (
                 <p className='category-filter-empty'>
-                    Nothing in {selected.length === 1 ? 'that category' : 'those categories'} yet.{' '}
-                    <button type='button' className='order-action-link' onClick={() => changeFilter([])}>Show everything</button>
+                    {customOnly
+                        ? `No custom creations${selected.length ? ` in ${selected.length === 1 ? 'that category' : 'those categories'}` : ''} yet.`
+                        : `Nothing in ${selected.length === 1 ? 'that category' : 'those categories'} yet.`}{' '}
+                    <button type='button' className='order-action-link' onClick={() => changeFilter([], false)}>Show everything</button>
                 </p>
             )}
             <ul className='bakedgoods-list'>
@@ -66,7 +77,17 @@ function MadeIt({bakedGoods, user}){
                         <Link to={`/made-it/${bakedGood.id}`} ><img className='foodImage' src={bakedGood.image} alt={bakedGood.name}/></Link><br />
                         <Box sx={{display: 'block', maxWidth: '600px', padding: '25px'}}className='desc'>
                             <span className='foodName'>{bakedGood.name}</span><hr id='hr'/>
-                            <span className='foodPrice'>It's yours for: ${bakedGood.price}</span><br /><br />
+                            {bakedGood.showcase ? (
+                                // A finished custom order: shown off, not sold. Customers ask for one like it.
+                                <span className='foodPrice'>
+                                    <span className='custom-badge showcase-badge'>Custom creation</span>{' '}
+                                    {!user?.admin && (
+                                        <Link className='showcase-ask' to={`/messages/new?baked_good_id=${bakedGood.id}`}>Ask Rachel for one like this</Link>
+                                    )}
+                                </span>
+                            ) : (
+                                <span className='foodPrice'>It's yours for: ${bakedGood.price}</span>
+                            )}<br /><br />
                             <span className='foodDescription'>Description: {bakedGood.description}</span><br /><br /><br /><br />
                             {user && user.admin ? (
                                 <div className='menu-item-actions'>

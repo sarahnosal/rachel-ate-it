@@ -2,6 +2,15 @@ class BakedGood < ApplicationRecord
     has_many :reviews, -> { newest_first }
     has_many :users, through: :reviews
     has_many :cart_items, dependent: :destroy
+    has_many :order_items
+
+    # Custom items: made by Rachel for one customer from a conversation. They're
+    # not on the menu, and only that customer (and Rachel) can see or buy them.
+    belongs_to :custom_for, class_name: "User", optional: true
+    belongs_to :conversation, optional: true
+    scope :on_menu, -> { where(custom_for_id: nil) }
+    CUSTOM_PICTURE = "/image/custom-order.svg"
+    MAX_CUSTOM_QUANTITY = 1000
 
     # A photo Rachel uploaded, stored in the database. The original menu items use
     # `image` instead, a path to a picture bundled with the site ("/image/Cookie.jpeg").
@@ -22,12 +31,14 @@ class BakedGood < ApplicationRecord
     }.freeze
 
     validates :name, presence: true, length: { maximum: 100 }
-    validates :price, presence: true, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PRICE }
+    validates :price, presence: true, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PRICE }, unless: :showcase?
     validates :description, presence: true
-    validates :category, inclusion: { in: CATEGORIES.keys, message: "must be chosen" }
+    # Custom orders (and showcases made from older ones) may have no category.
+    validates :category, inclusion: { in: CATEGORIES.keys, message: "must be chosen" }, unless: -> { (custom? || showcase?) && category.nil? }
+    validates :custom_quantity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_CUSTOM_QUANTITY }, if: :custom?
 
     scope :in_category, ->(category) { where(category: category) }
-    validate :has_picture
+    validate :has_picture, unless: -> { custom? || showcase? }
     validate :photo_is_valid, if: :photo_changing?
 
     # Takes an uploaded file from the add or edit form. Nothing is written until save:
@@ -43,7 +54,57 @@ class BakedGood < ApplicationRecord
     # Where the page loads this item's picture from.
     def image_url
         return image if image.present?
+        return CUSTOM_PICTURE if (custom? || showcase?) && photo.nil?
         "/baked_goods/#{id}/photo?v=#{updated_at.strftime('%s%6N')}"
+    end
+
+    def custom?
+        custom_for_id.present?
+    end
+
+    # Puts a finished custom order on the menu as a showcase: same name, description,
+    # category and picture, no price. Done once per custom item.
+    def showcase!
+        return unless custom?
+        BakedGood.find_by(showcased_from_id: id) ||
+            BakedGood.create!(showcase: true, showcased_from_id: id, name: name, description: description,
+                              category: category, image: image, price: nil)
+    end
+
+    def withdrawn?
+        withdrawn_at.present?
+    end
+
+    # True once it's on an order the customer placed and paid for.
+    def ordered?
+        order_items.joins(:order).merge(Order.visible).exists?
+    end
+
+    # Who can see it: menu items are public; custom ones are for their customer and Rachel.
+    def visible_to?(user)
+        !custom? || (user && (user.admin? || user.id == custom_for_id))
+    end
+
+    # Why `user` can't put it in their cart, or nil if they can.
+    def cart_problem_for(user)
+        return "This was a custom creation. Message Rachel to order one like it" if showcase?
+        return nil unless custom?
+        return "That item isn't available" unless user.id == custom_for_id
+        return "Rachel withdrew this custom order" if withdrawn?
+        return "You've already ordered this custom item" if ordered?
+        nil
+    end
+
+    # Where the customer sees it: the cart for now, and the order once it's placed.
+    def custom_status_for(user)
+        return "withdrawn" if withdrawn?
+        order_item = order_items.joins(:order).merge(Order.visible).first
+        return "ordered" if order_item
+        user.cart_items.exists?(baked_good_id: id) ? "in_cart" : "not_in_cart"
+    end
+
+    def ordered_order_id
+        order_items.joins(:order).merge(Order.visible).pick(:order_id)
     end
 
     private

@@ -16,6 +16,9 @@ import AddBlogPost from './AddBlogPost'
 import EditBakedGood from './EditBakedGood'
 import LoginRequired from './LoginRequired'
 import SearchResults from './SearchResults'
+import Messages from './Messages'
+import NewMessage from './NewMessage'
+import ConversationPage from './ConversationPage'
 
 // Fewer, bigger photos on upright phones and tablets. mobile.css stretches them to fill
 // the screen at the same sizes, so change both together.
@@ -25,7 +28,7 @@ function photosAcross() {
     return 4
 }
 
-function HomePage({user, onCartChange}) {
+function HomePage({user, onCartChange, onMessagesRead}) {
     const [blogs, setBlogs] = useState([])
     const [bakedGoods, setBakedGoods] = useState([])
     const [across, setAcross] = useState(photosAcross)
@@ -90,6 +93,21 @@ function HomePage({user, onCartChange}) {
             </Route>
             <Route exact path='/ate-it/new'>
                 {adminOnly(<AddBlogPost onAdded={blog => setBlogs(posts => [...posts, blog])} />, '/ate-it')}
+            </Route>
+            <Route exact path='/messages'>
+                {user
+                    ? <Messages user={user} />
+                    : <LoginRequired title='Messages' message='Log in to message Rachel about custom orders and baked goods.' />}
+            </Route>
+            <Route exact path='/messages/new'>
+                {!user
+                    ? <LoginRequired title='Message Rachel' message='Log in to message Rachel about custom orders and baked goods.' />
+                    : user.admin ? <Redirect to='/messages' /> : <NewMessage bakedGoods={bakedGoods} onSent={onMessagesRead} />}
+            </Route>
+            <Route exact path='/messages/:id(\d+)'>
+                {user
+                    ? <ConversationPage user={user} onRead={onMessagesRead} bakedGoods={bakedGoods} onCartChange={onCartChange} />
+                    : <LoginRequired title='Messages' message='Log in to see your messages.' />}
             </Route>
             <Route exact path='/search'>
                 <SearchResults bakedGoods={bakedGoods} blogs={blogs} />

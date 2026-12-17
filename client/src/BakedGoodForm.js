@@ -39,7 +39,10 @@ function BakedGoodForm({ saved, title, submitLabel, cancelTo, savedTo, onSaved }
         fileInput.current.value = ''
     }
 
-    const changed = Object.keys(BLANK).filter(key => !saved || form[key].trim() !== start[key].trim())
+    // A showcase of a custom order has no price: it isn't for sale.
+    const showcase = !!saved?.showcase
+    const changed = Object.keys(BLANK).filter(key => !(showcase && key === 'price'))
+        .filter(key => !saved || form[key].trim() !== start[key].trim())
     const nothingToSave = !!saved && changed.length === 0 && !photo
 
     function handleSubmit(e) {
@@ -101,6 +104,11 @@ function BakedGoodForm({ saved, title, submitLabel, cancelTo, savedTo, onSaved }
                         {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                     </select>
                 </label>
+                {showcase ? (
+                    <p className='checkout-optional listing-price-note'>
+                        This is a showcase of a custom order, so it has no price. Customers see an "Ask Rachel for one like this" button instead.
+                    </p>
+                ) : (
                 <label>
                     Price
                     <span className='add-baked-good-price'>
@@ -108,6 +116,7 @@ function BakedGoodForm({ saved, title, submitLabel, cancelTo, savedTo, onSaved }
                             value={form.price} onChange={handleChange} required />
                     </span>
                 </label>
+                )}
                 {saved && changed.includes('price') && (
                     <p className='checkout-optional listing-price-note'>
                         Carts will show the new price. Orders already placed and checkouts already at payment keep the old one.

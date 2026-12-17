@@ -1,5 +1,5 @@
 import React, {useState, useEffect, useRef} from 'react'
-import {Link, useParams} from 'react-router-dom'
+import {Link, Redirect, useParams} from 'react-router-dom'
 import Box from '@mui/material/Box';
 import Modal from './Modal'
 import Review from './Review'
@@ -155,6 +155,11 @@ function BakedGoodPage({user, onCartChange}){
         })
     }
 
+    // Custom orders live in the conversation they came from, not on a menu page.
+    if (bakedGood.custom && bakedGood.conversation_id) {
+        return <Redirect to={`/messages/${bakedGood.conversation_id}`} />
+    }
+
     if (reviews != null) {
         
         return (
@@ -163,9 +168,13 @@ function BakedGoodPage({user, onCartChange}){
                 <div className='bg-page' >
                     <img id='bg-image' src={bakedGood.image} alt={bakedGood.name} />
                     <div>
-                        <span id='bg-price'>Price: ${bakedGood.price}</span>&nbsp;&nbsp;&nbsp;
+                        {bakedGood.showcase
+                            ? <span className='custom-badge showcase-badge'>Custom creation</span>
+                            : <span id='bg-price'>Price: ${bakedGood.price}</span>}&nbsp;&nbsp;&nbsp;
                         {user && user.admin ? (
                             <Link to={`/made-it/${params.id}/edit`} className='cart-checkout add-baked-good-link edit-listing-link'>Edit listing</Link>
+                        ) : bakedGood.showcase ? (
+                            <Link to={`/messages/new?baked_good_id=${params.id}`} className='cart-checkout add-baked-good-link'>Ask Rachel for one like this</Link>
                         ) : cartItem ? (
                             <span className='cart-stepper' role='group' aria-label={`${bakedGood.name} in your cart`}>
                                 <button onClick={() => changeCartQuantity(cartItem.quantity - 1)} disabled={cartBusy}
@@ -183,6 +192,15 @@ function BakedGoodPage({user, onCartChange}){
                             onClick={addToCart} disabled={cartBusy || cartItem === undefined}>Add to Cart</Button>
                         )}
                         {cartError && <span className='cart-message'>{cartError}</span>}
+                        {bakedGood.showcase && (
+                            <p className='ask-rachel'>Rachel made this as a custom order. Ask her about making one for you.</p>
+                        )}
+                        {!user?.admin && !bakedGood.showcase && (
+                            <p className='ask-rachel'>
+                                Want it a different size or flavor, or a big batch?{' '}
+                                <Link to={`/messages/new?baked_good_id=${params.id}`}>Ask Rachel about this</Link>
+                            </p>
+                        )}
                         <br />< br/>
                         <p id='bg-description'>Description: {bakedGood.description}</p><br />
                         <Button variant='contained' sx={[{

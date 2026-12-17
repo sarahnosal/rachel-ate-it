@@ -5,7 +5,7 @@ import { useRequireLogin } from './LoginPrompt'
 import SearchBox from './SearchBox'
 
 
-function Header({setUser, user, cartCount}) {
+function Header({setUser, user, cartCount, unreadMessages}) {
     const requireLogin = useRequireLogin()
 
     // The hamburger menu, on screens 900px and narrower (see mobile.css). Wider screens always show it.
@@ -51,15 +51,28 @@ function Header({setUser, user, cartCount}) {
     return (
         <div className='header'>
             <button type='button' className='menu-toggle' ref={toggleRef} onClick={() => setMenuOpen(open => !open)}
-                aria-expanded={menuOpen} aria-controls='site-menu' aria-label='Menu'>
+                aria-expanded={menuOpen} aria-controls='site-menu'
+                aria-label={unreadMessages > 0 ? `Menu (${unreadMessages} unread messages)` : 'Menu'}>
                 <svg viewBox='0 0 24 24' width='30' height='30' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' aria-hidden='true'>
                     <path d={menuOpen ? 'M6 6l12 12M18 6L6 18' : 'M3 6h18M3 12h18M3 18h18'} />
                 </svg>
+                {unreadMessages > 0 && !menuOpen && <span className='menu-toggle-dot' aria-hidden='true' />}
             </button>
             <h1 id='title'>Rachel Ate It!</h1>
             <p id='phrase'>...so you know it's good!</p>
             <span id='welcome' onClick={() => setMenuOpen(false)}>
                 {user && <span className='welcome-text'>Welcome, {user.name}!</span>}
+                <Link to='/messages' className='cart-icon-link messages-icon-link'
+                    aria-label={unreadMessages > 0 ? `Messages (${unreadMessages} unread)` : 'Messages'}
+                    title={user?.admin ? 'Customer messages' : 'Message Rachel'}>
+                    {/* Envelope icon (Material Design "mail" path) */}
+                    <svg viewBox='0 0 24 24' width='34' height='34' fill='currentColor' aria-hidden='true'>
+                        <path d='M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z'/>
+                    </svg>
+                    {unreadMessages > 0 && (
+                        <span className='messages-icon-count'>{unreadMessages > 99 ? '99+' : unreadMessages}</span>
+                    )}
+                </Link>
                 {!user?.admin && (
                 <Link to='/cart' className='cart-icon-link'
                     aria-label={`View your cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
@@ -88,6 +101,10 @@ function Header({setUser, user, cartCount}) {
                         <Link id='rachel-ate-it' to='/ate-it' className='nav-links'>Rachel Ate It</Link>
                         <Link id='about' to='/about' className='nav-links'>About</Link>
                         <Link id='account' to='/account' className='nav-links'>Account</Link>
+                        {/* Phones only: the header bar has room for one icon (see mobile.css). */}
+                        <Link to='/messages' className='nav-links menu-only-link'>
+                            Messages{unreadMessages > 0 && ` (${unreadMessages} new)`}
+                        </Link>
 
                     </ul>
                     <SearchBox />

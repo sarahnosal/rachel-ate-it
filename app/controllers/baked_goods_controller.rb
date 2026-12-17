@@ -1,19 +1,21 @@
 class BakedGoodsController < ApplicationController
     # Anyone can browse. Changing anything takes a login.
     skip_before_action :authorize, only: [:index, :show, :photo]
-    before_action :require_admin, only: [:create, :update]
+    before_action :require_admin, only: [:create, :update, :withdraw]
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
 
     def index
         # In the order they were added, so editing one doesn't move it.
         # ?category=cookies narrows the menu to one category.
-        baked_goods = BakedGood.order(:id)
+        baked_goods = BakedGood.on_menu.order(:id)
         baked_goods = baked_goods.in_category(params[:category]) if params[:category].present?
         render json: baked_goods
     end
 
     def show
         baked_good = BakedGood.find(params[:id])
+        # A custom item is only for its customer and Rachel.
+        return render_not_found unless baked_good.visible_to?(current_user)
         # Reply threads only load on the item's own page, not in the menu list.
         render json: baked_good, include: ['reviews.replies']
     end
@@ -33,6 +35,19 @@ class BakedGoodsController < ApplicationController
         baked_good.photo_upload = params[:photo]
         baked_good.save!
         render json: baked_good
+    end
+
+    # Rachel takes back a custom order the customer hasn't bought yet: it leaves their cart.
+    def withdraw
+        item = BakedGood.where.not(custom_for_id: nil).find(params[:id])
+        if item.ordered?
+            return render json: { errors: ["This custom order has already been ordered. Cancel the order instead."] }, status: :unprocessable_entity
+        end
+        item.transaction do
+            item.update!(withdrawn_at: Time.current)
+            item.cart_items.destroy_all
+        end
+        head :no_content
     end
 
     # GET /baked_goods/:id/photo: an uploaded photo's bytes. The URL changes whenever

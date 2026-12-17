@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_17_150000) do
+ActiveRecord::Schema.define(version: 2026_12_18_100000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
@@ -34,7 +34,16 @@ ActiveRecord::Schema.define(version: 2026_12_17_150000) do
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
     t.string "category"
+    t.bigint "custom_for_id"
+    t.bigint "conversation_id"
+    t.integer "custom_quantity"
+    t.datetime "withdrawn_at"
+    t.boolean "showcase", default: false, null: false
+    t.bigint "showcased_from_id"
     t.index ["category"], name: "index_baked_goods_on_category"
+    t.index ["conversation_id"], name: "index_baked_goods_on_conversation_id"
+    t.index ["custom_for_id"], name: "index_baked_goods_on_custom_for_id"
+    t.index ["showcased_from_id"], name: "index_baked_goods_on_showcased_from_id", unique: true
   end
 
   create_table "blog_photos", force: :cascade do |t|
@@ -74,6 +83,34 @@ ActiveRecord::Schema.define(version: 2026_12_17_150000) do
     t.string "bcomment"
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "subject", null: false
+    t.bigint "baked_good_id"
+    t.bigint "order_id"
+    t.datetime "last_message_at", null: false
+    t.boolean "unread_by_customer", default: false, null: false
+    t.boolean "unread_by_admin", default: false, null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["baked_good_id"], name: "index_conversations_on_baked_good_id"
+    t.index ["last_message_at"], name: "index_conversations_on_last_message_at"
+    t.index ["order_id"], name: "index_conversations_on_order_id"
+    t.index ["user_id"], name: "index_conversations_on_user_id"
+  end
+
+  create_table "messages", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.text "body", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.bigint "custom_item_id"
+    t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+    t.index ["custom_item_id"], name: "index_messages_on_custom_item_id"
+    t.index ["user_id"], name: "index_messages_on_user_id"
   end
 
   create_table "order_items", force: :cascade do |t|
@@ -159,9 +196,18 @@ ActiveRecord::Schema.define(version: 2026_12_17_150000) do
   end
 
   add_foreign_key "baked_good_photos", "baked_goods"
+  add_foreign_key "baked_goods", "baked_goods", column: "showcased_from_id", on_delete: :nullify
+  add_foreign_key "baked_goods", "conversations", on_delete: :nullify
+  add_foreign_key "baked_goods", "users", column: "custom_for_id"
   add_foreign_key "blog_photos", "blogs"
   add_foreign_key "cart_items", "baked_goods"
   add_foreign_key "cart_items", "users"
+  add_foreign_key "conversations", "baked_goods", on_delete: :nullify
+  add_foreign_key "conversations", "orders", on_delete: :nullify
+  add_foreign_key "conversations", "users", on_delete: :cascade
+  add_foreign_key "messages", "baked_goods", column: "custom_item_id", on_delete: :nullify
+  add_foreign_key "messages", "conversations", on_delete: :cascade
+  add_foreign_key "messages", "users"
   add_foreign_key "order_items", "baked_goods"
   add_foreign_key "order_items", "orders"
   add_foreign_key "orders", "users"

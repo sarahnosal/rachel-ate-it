@@ -7,7 +7,7 @@ class OrdersController < ApplicationController
     before_action :forbid_admin, only: [:create]
 
     def index
-        render json: @current_user.orders.visible.includes(:order_items, :payments).order(created_at: :desc)
+        render json: @current_user.orders.visible.includes(:payments, order_items: :baked_good).order(created_at: :desc)
     end
 
     # Creates an unpaid order and returns the Stripe page to pay on.
@@ -71,7 +71,7 @@ class OrdersController < ApplicationController
     private
 
     def find_order
-        @current_user.orders.visible.includes(:order_items).find(params[:id])
+        @current_user.orders.visible.includes(order_items: :baked_good).find(params[:id])
     end
 
     def order_params

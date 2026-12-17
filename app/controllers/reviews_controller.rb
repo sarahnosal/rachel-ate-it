@@ -12,6 +12,9 @@ class ReviewsController < ApplicationController
     end
 
     def create
+        if BakedGood.where.not(custom_for_id: nil).exists?(id: create_params[:baked_good_id])
+            return render json: { errors: ["Custom orders can't be reviewed"] }, status: :unprocessable_entity
+        end
         review =  @current_user.reviews.create!(create_params)
         render json: review, status: :created 
     end

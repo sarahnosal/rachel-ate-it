@@ -94,6 +94,67 @@
     .cart-icon-link {
         margin-left: 0;
     }
+    /* One icon fits in the bar: customers keep the cart and find Messages in the
+       menu; the admin, who has no cart, keeps the envelope. */
+    .messages-icon-link:not(:last-child) {
+        display: none;
+    }
+    .nav-menu .menu-only-link {
+        display: block;
+    }
+    .menu-toggle {
+        position: relative;
+    }
+    .menu-toggle-dot {
+        display: block;
+        position: absolute;
+        top: 7px;
+        right: 5px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #1D6947;
+        border: 2px solid #F0BEC8;
+    }
+    .messages-intro,
+    .conversation-page-meta,
+    .message-thread,
+    .message-reply,
+    .conversation-list {
+        margin-left: 10px;
+        margin-right: 10px;
+    }
+    .messages-back {
+        margin-left: 10px;
+    }
+    .messages-intro {
+        font-size: 17px;
+    }
+    .conversation-subject {
+        font-size: 18px;
+    }
+    .conversation-thumb {
+        width: 48px;
+        height: 48px;
+    }
+    .message-bubble {
+        max-width: 88%;
+    }
+    .custom-order-start,
+    .custom-order-form {
+        margin-left: 10px;
+        margin-right: 10px;
+    }
+    .custom-order-form {
+        padding: 14px;
+    }
+    .custom-item-card {
+        flex-direction: column;
+    }
+    .custom-item-card > img {
+        width: 100%;
+        height: 140px;
+    }
 
     /* The menu drops down over the page. calc(100vh - 100%) is the screen below the header. */
     .header-menu {

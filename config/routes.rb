@@ -14,9 +14,15 @@ Rails.application.routes.draw do
     patch :address, on: :member, action: :update_address
   end
   resources :users, only: [:create]
+  resources :conversations, only: [:index, :show, :create] do
+    get :unread_count, on: :collection
+    post :custom_items, on: :member, action: :offer_custom_item
+    resources :messages, only: [:create]
+  end
   resources :baked_goods do
     resources :reviews
     get :photo, on: :member
+    patch :withdraw, on: :member
   end
   resources :blogs do
     resources :comments

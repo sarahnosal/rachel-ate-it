@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Custom order: picture coming soon">
+  <defs>
+    <pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="4" fill="#F0BEC8"/>
+      <circle cx="30" cy="30" r="4" fill="#F0BEC8"/>
+    </pattern>
+  </defs>
+
+  <!-- Background: soft pink with polka dots, and a white circle behind the cake -->
+  <rect width="400" height="400" fill="#F7E6EA"/>
+  <rect width="400" height="400" fill="url(#dots)"/>
+  <circle cx="200" cy="205" r="118" fill="#FFFFFF" opacity="0.85"/>
+
+  <!-- Title -->
+  <text x="200" y="66" text-anchor="middle" fill="#1D6947"
+        font-family="'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive" font-size="52">Custom Order</text>
+
+  <!-- Sparkles -->
+  <g fill="#DD798C">
+    <path d="M82 130l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/>
+    <path d="M320 112l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/>
+    <path d="M330 236l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+    <path d="M70 250l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+  </g>
+  <g fill="#1D6947" opacity="0.5">
+    <circle cx="110" cy="96" r="3"/>
+    <circle cx="300" cy="170" r="3"/>
+    <circle cx="96" cy="196" r="2.5"/>
+  </g>
+
+  <!-- Plate -->
+  <ellipse cx="200" cy="300" rx="104" ry="14" fill="#DD798C" opacity="0.35"/>
+  <ellipse cx="200" cy="294" rx="96" ry="11" fill="#FFFFFF" stroke="#1D6947" stroke-width="4"/>
+
+  <g stroke="#1D6947" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Bottom tier -->
+    <rect x="122" y="218" width="156" height="74" rx="12" fill="#FFF4EC"/>
+    <path d="M122 232c0-8 5-14 12-14h132c7 0 12 6 12 14v4c-7 0-9 10-16 10s-8-12-16-12-8 16-16 16-8-14-16-14-8 12-16 12-8-10-16-10-8 14-16 14-8-12-16-12-6 6-12 6z" fill="#F0BEC8"/>
+
+    <!-- Top tier -->
+    <rect x="150" y="160" width="100" height="58" rx="10" fill="#FFF4EC"/>
+    <path d="M150 172c0-7 4-12 10-12h80c6 0 10 5 10 12v3c-6 0-7 9-13 9s-7-11-13-11-7 14-14 14-7-12-13-12-7 10-13 10-7-9-13-9-5 5-11 5z" fill="#DD798C"/>
+
+    <!-- Candle and flame -->
+    <rect x="193" y="128" width="14" height="32" rx="4" fill="#FFFFFF"/>
+    <path d="M193 140l14-6M193 152l14-6" stroke-width="3"/>
+    <path d="M200 102c-9 10-10 18-4 24 2 2 6 2 8 0 6-6 5-14-4-24z" fill="#FFD27A"/>
+  </g>
+
+  <!-- Sprinkles -->
+  <g stroke-width="4" stroke-linecap="round">
+    <path d="M168 196l6-3" stroke="#7FC8A9"/>
+    <path d="M228 200l5 4" stroke="#FFD27A"/>
+    <path d="M206 206l-5 3" stroke="#8FB8E8"/>
+    <path d="M140 262l6 2" stroke="#FFD27A"/>
+    <path d="M262 258l-5 4" stroke="#7FC8A9"/>
+    <path d="M150 280l4-5" stroke="#8FB8E8"/>
+    <path d="M252 282l-6-2" stroke="#DD798C"/>
+  </g>
+
+  <!-- Happy face on the bottom tier -->
+  <g fill="none" stroke="#1D6947" stroke-width="4" stroke-linecap="round">
+    <path d="M178 254c3-5 9-5 12 0"/>
+    <path d="M210 254c3-5 9-5 12 0"/>
+    <path d="M190 266c6 7 14 7 20 0"/>
+  </g>
+  <ellipse cx="170" cy="266" rx="8" ry="5" fill="#DD798C" opacity="0.55"/>
+  <ellipse cx="230" cy="266" rx="8" ry="5" fill="#DD798C" opacity="0.55"/>
+
+  <!-- Subtitle, with a little heart on each side -->
+  <text x="200" y="352" text-anchor="middle" fill="#1D6947"
+        font-family="Georgia, 'Times New Roman', serif" font-size="25" font-style="italic">picture coming soon!</text>
+  <g fill="#DD798C">
+    <path d="M58 344c-4-6-12-3-10 4 1 4 10 10 10 10s9-6 10-10c2-7-6-10-10-4z"/>
+    <path d="M342 344c-4-6-12-3-10 4 1 4 10 10 10 10s9-6 10-10c2-7-6-10-10-4z"/>
+  </g>
+</svg>

@@ -41,7 +41,7 @@ function SearchResults({ bakedGoods, blogs }) {
                     </p>
                     {goods.length > 0 && (
                         <ResultSection title='Rachel Made It' items={goods} basePath='/made-it'
-                            detail={g => `${categoryLabel(g.category)}${g.category ? ' · ' : ''}$${g.price}`} />
+                            detail={g => [categoryLabel(g.category), g.showcase ? 'Custom creation' : `$${g.price}`].filter(Boolean).join(' · ')} />
                     )}
                     {posts.length > 0 && (
                         <ResultSection title='Rachel Ate It' items={posts} basePath='/ate-it'

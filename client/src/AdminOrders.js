@@ -145,7 +145,7 @@ function AdminOrders() {
                                     <ul className='checkout-summary-list'>
                                         {order.order_items.map(item => (
                                             <li key={item.id}>
-                                                <span>{item.quantity} × {item.name}</span>
+                                                <span>{item.quantity} × {item.name}{item.custom && <span className='custom-badge custom-badge-inline'>Custom</span>}</span>
                                                 <span>${item.price * item.quantity}</span>
                                             </li>
                                         ))}
