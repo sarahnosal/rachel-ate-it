@@ -162,13 +162,13 @@ Verify you are running a recent version of Node with:
 node -v
 ```
 
-If your Node version is not 16.x.x, install it and set it as the current and
+If your Node version is not 24.x, install it and set it as the current and
 default version with:
 
 ```sh
-nvm install 16
-nvm use 16
-nvm alias default 16
+nvm install 24
+nvm use 24
+nvm alias default 24
 ```
 
 You can also update your npm version with:
