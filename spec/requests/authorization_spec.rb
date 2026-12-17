@@ -4,8 +4,8 @@ RSpec.describe "Who can see and change what", type: :request do
   let!(:author) { User.create!(username: "author_login", name: "Sam", password: "pw", admin: true) }
   # Same display name on purpose: ownership must go by account, never by name.
   let!(:other) { User.create!(username: "other_login", name: "Sam", password: "pw") }
-  let!(:good) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
-  let!(:other_good) { BakedGood.create!(name: "Cake", price: 50, description: "Tall", image: "/image/BdayCake.jpeg") }
+  let!(:good) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:other_good) { BakedGood.create!(category: "cookies", name: "Cake", price: 50, description: "Tall", image: "/image/BdayCake.jpeg") }
   let!(:blog) { Blog.create!(name: "Donuts", restaurant: "Duck", description: "Fresh", post: "So good", image: "/image/Donuts.jpeg") }
   let!(:other_blog) { Blog.create!(name: "Tacos", restaurant: "Stand", description: "Hot", post: "Yum", image: "/image/Tacos.png") }
 

@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe "Owner badge", type: :request do
   let!(:owner) { User.create!(username: "shop_login", name: "Rachel", password: "pw", admin: true) }
   let!(:impostor) { User.create!(username: "not_the_owner", name: "Rachel", password: "pw") }
-  let!(:good) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:good) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
   let!(:blog) { Blog.create!(name: "Donuts", restaurant: "Duck", description: "Fresh", post: "So good", image: "/image/Donuts.jpeg") }
 
   def login(user)

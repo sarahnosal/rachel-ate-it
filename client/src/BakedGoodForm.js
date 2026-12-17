@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useHistory } from 'react-router-dom'
 import { shrinkPhoto } from './photos'
+import { CATEGORIES } from './categories'
 
 const MAX_PRICE = 999999 // mirrors BakedGood::MAX_PRICE
-const BLANK = { name: '', price: '', description: '' }
+const BLANK = { name: '', price: '', description: '', category: '' }
 
 // The admin's form for a listing, for both adding and editing one. When editing,
 // `saved` is the listing as it is now and only what changed gets sent, so saving a
@@ -13,7 +14,7 @@ function BakedGoodForm({ saved, title, submitLabel, cancelTo, savedTo, onSaved }
     const history = useHistory()
     const fileInput = useRef(null)
     const [start] = useState(() => saved
-        ? { name: saved.name || '', price: String(saved.price ?? ''), description: saved.description || '' }
+        ? { name: saved.name || '', price: String(saved.price ?? ''), description: saved.description || '', category: saved.category || '' }
         : BLANK)
     const [form, setForm] = useState(start)
     const [photo, setPhoto] = useState(null)
@@ -92,6 +93,13 @@ function BakedGoodForm({ saved, title, submitLabel, cancelTo, savedTo, onSaved }
                 <label>
                     Name
                     <input name='name' value={form.name} onChange={handleChange} maxLength={100} required />
+                </label>
+                <label>
+                    Category
+                    <select name='category' value={form.category} onChange={handleChange} required>
+                        <option value='' disabled>Choose a category</option>
+                        {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    </select>
                 </label>
                 <label>
                     Price

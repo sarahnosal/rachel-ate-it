@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Button from '@mui/material/Button';
 import { useRequireLogin } from './LoginPrompt'
+import SearchBox from './SearchBox'
 
 
 function Header({setUser, user, cartCount}) {
@@ -89,6 +90,7 @@ function Header({setUser, user, cartCount}) {
                         <Link id='account' to='/account' className='nav-links'>Account</Link>
 
                     </ul>
+                    <SearchBox />
 
                 </nav>
                 {user ? (

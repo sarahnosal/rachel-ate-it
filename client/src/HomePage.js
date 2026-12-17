@@ -15,6 +15,7 @@ import AddBakedGood from './AddBakedGood'
 import AddBlogPost from './AddBlogPost'
 import EditBakedGood from './EditBakedGood'
 import LoginRequired from './LoginRequired'
+import SearchResults from './SearchResults'
 
 // Fewer, bigger photos on upright phones and tablets. mobile.css stretches them to fill
 // the screen at the same sizes, so change both together.
@@ -89,6 +90,9 @@ function HomePage({user, onCartChange}) {
             </Route>
             <Route exact path='/ate-it/new'>
                 {adminOnly(<AddBlogPost onAdded={blog => setBlogs(posts => [...posts, blog])} />, '/ate-it')}
+            </Route>
+            <Route exact path='/search'>
+                <SearchResults bakedGoods={bakedGoods} blogs={blogs} />
             </Route>
             <Route exact path='/about'>
                 <About />

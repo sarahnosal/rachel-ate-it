@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe "Editing baked goods", type: :request do
   let!(:admin) { User.create!(username: "boss", name: "Boss", password: "pw", admin: true) }
   let!(:customer) { User.create!(username: "cust", name: "Cust", password: "pw") }
-  let!(:good) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:good) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
   let(:jpeg) { File.binread(file_fixture("cookie.jpeg")) }
 
   def login(user)
@@ -37,6 +37,13 @@ RSpec.describe "Editing baked goods", type: :request do
       expect(good.reload).to have_attributes(name: "Big Cookie", price: 8, description: "Chewier")
     end
 
+    it "changes the category" do
+      edit(category: "bars")
+      expect(response).to have_http_status(:ok)
+      expect(body["category"]).to eq("bars")
+      expect(good.reload).to have_attributes(category: "bars", name: "Cookie")
+    end
+
     it "changes one field and leaves the rest alone" do
       edit(price: "9")
       expect(good.reload).to have_attributes(name: "Cookie", price: 9, description: "Chewy", image: "/image/Cookie.jpeg")
@@ -65,7 +72,7 @@ RSpec.describe "Editing baked goods", type: :request do
     end
 
     it "keeps its place on the menu" do
-      others = %w[Pie Tart].map { |n| BakedGood.create!(name: n, price: 9, description: "Good", image: "/image/#{n}.jpeg") }
+      others = %w[Pie Tart].map { |n| BakedGood.create!(category: "cookies", name: n, price: 9, description: "Good", image: "/image/#{n}.jpeg") }
       edit(price: "8")
       get "/baked_goods"
       expect(body.map { |g| g["id"] }).to eq([good, *others].map(&:id))
@@ -180,7 +187,7 @@ RSpec.describe "Editing baked goods", type: :request do
 
   # Nothing here talks to Stripe.
   describe "money, when a price changes" do
-    let!(:pie) { BakedGood.create!(name: "Pie", price: 20, description: "Flaky", image: "/image/Pie.jpeg") }
+    let!(:pie) { BakedGood.create!(category: "cookies", name: "Pie", price: 20, description: "Flaky", image: "/image/Pie.jpeg") }
     let(:details) { { name: "Cust", email: "cust@example.com", pickup_date: (Date.current + 5).to_s, fulfillment: "pickup" } }
 
     before do

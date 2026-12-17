@@ -4,7 +4,7 @@ RSpec.describe "Admin started checkouts", type: :request do
   let!(:admin) { User.create!(username: "boss", name: "Boss", password: "pw", admin: true) }
   let!(:ann) { User.create!(username: "ann", name: "Ann", password: "pw") }
   let!(:bob) { User.create!(username: "bob", name: "Bob", password: "pw") }
-  let!(:bg) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:bg) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
 
   def make_order(user, status, at)
     o = user.orders.new(name: user.name, email: "#{user.username}@example.com", fulfillment: "pickup",

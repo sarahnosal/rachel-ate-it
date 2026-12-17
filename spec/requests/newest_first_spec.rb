@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe "Newest-first reviews and comments", type: :request do
   let!(:user) { User.create!(username: "poster", name: "Sam", password: "pw") }
-  let!(:good) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:good) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
   let!(:blog) { Blog.create!(name: "Donuts", restaurant: "Duck", description: "Fresh", post: "So good", image: "/image/Donuts.jpeg") }
 
   before { post "/login", params: { username: user.username, password: "pw" } }

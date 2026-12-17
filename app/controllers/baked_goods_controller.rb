@@ -6,7 +6,10 @@ class BakedGoodsController < ApplicationController
 
     def index
         # In the order they were added, so editing one doesn't move it.
-        render json: BakedGood.order(:id)
+        # ?category=cookies narrows the menu to one category.
+        baked_goods = BakedGood.order(:id)
+        baked_goods = baked_goods.in_category(params[:category]) if params[:category].present?
+        render json: baked_goods
     end
 
     def show
@@ -44,6 +47,6 @@ class BakedGoodsController < ApplicationController
 
     # Never :image. Pictures only change through an upload.
     def listing_params
-        params.permit(:name, :price, :description)
+        params.permit(:name, :price, :description, :category)
     end
 end

@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe "Admin orders", type: :request do
   let!(:customer) { User.create!(username: "cust", name: "Cust", password: "pw") }
   let!(:admin) { User.create!(username: "boss", name: "Boss", password: "pw", admin: true) }
-  let!(:bg) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:bg) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
 
   before do
     o = customer.orders.new(name: "Cust", email: "c@example.com", pickup_date: Date.current + 3, fulfillment: "pickup", status: "pending", total: 10, delivery_fee: 0)
@@ -47,7 +47,7 @@ end
 RSpec.describe "Admin and the cart", type: :request do
   let!(:admin) { User.create!(username: "boss", name: "Boss", password: "pw", admin: true) }
   let!(:customer) { User.create!(username: "cust", name: "Cust", password: "pw") }
-  let!(:bg) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:bg) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
 
   def login(user)
     post "/login", params: { username: user.username, password: "pw" }

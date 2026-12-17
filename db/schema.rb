@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_16_210000) do
+ActiveRecord::Schema.define(version: 2026_12_17_120000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
@@ -33,6 +33,8 @@ ActiveRecord::Schema.define(version: 2026_12_16_210000) do
     t.string "description"
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+    t.string "category"
+    t.index ["category"], name: "index_baked_goods_on_category"
   end
 
   create_table "blog_photos", force: :cascade do |t|

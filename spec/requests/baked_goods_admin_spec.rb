@@ -11,7 +11,7 @@ RSpec.describe "Adding baked goods", type: :request do
 
   it "lets the admin add one with a photo" do
     login(admin)
-    post "/baked_goods", params: { name: "Snickerdoodles", price: "18", description: "Cinnamon sugar!", photo: photo }
+    post "/baked_goods", params: { category: "cookies", name: "Snickerdoodles", price: "18", description: "Cinnamon sugar!", photo: photo }
     expect(response).to have_http_status(:created)
     body = JSON.parse(response.body)
     expect(body).to include("name" => "Snickerdoodles", "price" => 18, "description" => "Cinnamon sugar!")
@@ -33,24 +33,44 @@ RSpec.describe "Adding baked goods", type: :request do
     big.binmode
     big.write(File.binread(file_fixture("cookie.jpeg")) + ("\0" * 5.megabytes))
     big.rewind
-    post "/baked_goods", params: { name: "X", price: "5", description: "Y", photo: Rack::Test::UploadedFile.new(big.path, "image/jpeg") }
+    post "/baked_goods", params: { category: "cookies", name: "X", price: "5", description: "Y", photo: Rack::Test::UploadedFile.new(big.path, "image/jpeg") }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(JSON.parse(response.body)["errors"]).to include("Photo must be 5 MB or smaller")
   ensure
     big&.close!
   end
 
-  it "requires a photo, name, price and description" do
+  it "requires a photo, name, price, description and category" do
     login(admin)
     post "/baked_goods", params: { name: "", price: "0", description: "" }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(JSON.parse(response.body)["errors"]).to include(
-      "Name can't be blank", "Price must be greater than 0", "Description can't be blank", "Photo is required")
+      "Name can't be blank", "Price must be greater than 0", "Description can't be blank", "Photo is required",
+      "Category must be chosen")
+  end
+
+  it "saves the category and rejects ones not on the list" do
+    login(admin)
+    post "/baked_goods", params: { category: "pastries", name: "Croissant", price: "6", description: "Buttery", photo: photo }
+    expect(JSON.parse(response.body)["category"]).to eq("pastries")
+
+    post "/baked_goods", params: { category: "bread", name: "Loaf", price: "6", description: "Crusty", photo: photo }
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(JSON.parse(response.body)["errors"]).to include("Category must be chosen")
+  end
+
+  it "filters the menu by category" do
+    BakedGood.create!(category: "cake", name: "Cake", price: 50, description: "Tall", image: "/image/BdayCake.jpeg")
+    BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg")
+    get "/baked_goods", params: { category: "cake" }
+    expect(JSON.parse(response.body).map { |g| g["name"] }).to eq(["Cake"])
+    get "/baked_goods"
+    expect(JSON.parse(response.body).size).to eq(2)
   end
 
   it "rejects files that aren't images" do
     login(admin)
-    post "/baked_goods", params: { name: "X", price: "5", description: "Y", photo: fixture_file_upload("notes.txt", "image/jpeg") }
+    post "/baked_goods", params: { category: "cookies", name: "X", price: "5", description: "Y", photo: fixture_file_upload("notes.txt", "image/jpeg") }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(JSON.parse(response.body)["errors"]).to include("Photo must be a JPEG, PNG, WebP or GIF image")
     expect(BakedGood.count).to eq(0)
@@ -58,14 +78,14 @@ RSpec.describe "Adding baked goods", type: :request do
 
   it "won't let customers add baked goods" do
     login(customer)
-    post "/baked_goods", params: { name: "X", price: "5", description: "Y", photo: photo }
+    post "/baked_goods", params: { category: "cookies", name: "X", price: "5", description: "Y", photo: photo }
     expect(response).to have_http_status(:forbidden)
     expect(BakedGood.count).to eq(0)
   end
 
   it "shows an uploaded photo in the cart and on reviews" do
     login(admin)
-    post "/baked_goods", params: { name: "Pie", price: "12", description: "Flaky", photo: photo }
+    post "/baked_goods", params: { category: "pies_tarts", name: "Pie", price: "12", description: "Flaky", photo: photo }
     created = JSON.parse(response.body)
 
     login(customer)
@@ -79,7 +99,7 @@ RSpec.describe "Adding baked goods", type: :request do
   end
 
   it "still serves the bundled picture path for original items" do
-    bg = BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg")
+    bg = BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg")
     login(customer)
     get "/baked_goods/#{bg.id}"
     expect(JSON.parse(response.body)["image"]).to eq("/image/Cookie.jpeg")

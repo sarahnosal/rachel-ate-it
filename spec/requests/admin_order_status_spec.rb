@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe "Admin changing order status", type: :request do
   let!(:admin) { User.create!(username: "boss", name: "Boss", password: "pw", admin: true) }
   let!(:customer) { User.create!(username: "cust", name: "Cust", password: "pw") }
-  let!(:bg) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:bg) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
 
   def make_order(fulfillment:, status: "pending")
     attrs = { name: "Cust", email: "c@example.com", fulfillment: fulfillment, status: status, total: 10, delivery_fee: 0 }

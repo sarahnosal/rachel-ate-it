@@ -11,9 +11,22 @@ class BakedGood < ApplicationRecord
 
     MAX_PRICE = 999_999  # dollars; the most Stripe will charge at once
 
+    # What the menu can be filtered by. Stored as the key; the client shows the label.
+    CATEGORIES = {
+        "cake" => "Cake",
+        "cookies" => "Cookies",
+        "bars" => "Bars",
+        "pies_tarts" => "Pies & Tarts",
+        "pastries" => "Pastries",
+        "custards_mousses" => "Custards & Mousses",
+    }.freeze
+
     validates :name, presence: true, length: { maximum: 100 }
     validates :price, presence: true, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PRICE }
     validates :description, presence: true
+    validates :category, inclusion: { in: CATEGORIES.keys, message: "must be chosen" }
+
+    scope :in_category, ->(category) { where(category: category) }
     validate :has_picture
     validate :photo_is_valid, if: :photo_changing?
 

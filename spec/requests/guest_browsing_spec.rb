@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe "Browsing without an account", type: :request do
   let!(:owner) { User.create!(username: "shop_login", name: "Rachel", password: "pw", admin: true) }
   let!(:customer) { User.create!(username: "customer_login", name: "Ann", password: "pw") }
-  let!(:good) { BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
+  let!(:good) { BakedGood.create!(category: "cookies", name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg") }
   let!(:blog) { Blog.create!(name: "Donuts", restaurant: "Duck", description: "Fresh", post: "So good", image: "/image/Donuts.jpeg") }
   let!(:review) { Review.create!(user: customer, baked_good: good, score: 5, comment: "Great") }
   let!(:comment) { Comment.create!(user: customer, blog: blog, bcomment: "Yum") }

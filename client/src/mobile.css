@@ -131,6 +131,46 @@
         width: auto;
         height: auto;
     }
+    .NavBarItems {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+    }
+    /* In the menu, search comes first. */
+    .NavBarItems .site-search {
+        order: -1;
+        width: auto;
+        margin: 12px 20px;
+    }
+    .search-page-form,
+    .search-message,
+    .search-section {
+        margin-left: 10px;
+        margin-right: 10px;
+    }
+    .search-page-form input {
+        font-size: 18px;
+    }
+    .search-section h3 {
+        font-size: 22px;
+    }
+    .search-result {
+        gap: 12px;
+        padding: 8px;
+    }
+    .search-result img {
+        width: 80px;
+        height: 80px;
+    }
+    .search-result-name {
+        font-size: 20px;
+    }
+    .search-result-detail,
+    .search-result-description {
+        font-size: 16px;
+    }
     .nav-menu .nav-links {
         display: block;
         padding: 12px 20px;
@@ -255,6 +295,15 @@
     }
     .made-it-header {
         padding-right: 10px;
+    }
+    .category-filter-button {
+        font-size: 16px;
+        padding: 6px 12px;
+    }
+    .category-filter-summary,
+    .category-filter-empty {
+        margin: 0 10px;
+        font-size: 1em;
     }
     .add-baked-good-link {
         font-size: 16px;
