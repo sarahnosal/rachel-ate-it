@@ -1709,3 +1709,58 @@ a.cart-checkout {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Delivery address in parts: street and apartment on their own lines, then city,
+   state and ZIP on one row. Used at checkout and in the change-address popup. */
+.address-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+.address-fields .address-street {
+  grid-column: 1 / -1;
+}
+
+.address-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.address-fields input,
+.address-fields select {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #DD798C;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  color: #1D6947;
+}
+
+.checkout-address-fields {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.checkout-address-fields legend {
+  margin-bottom: 8px;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.address-modal {
+  max-width: 520px;
+}
+
+.address-modal-current {
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+}

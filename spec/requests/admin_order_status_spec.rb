@@ -7,7 +7,7 @@ RSpec.describe "Admin changing order status", type: :request do
 
   def make_order(fulfillment:, status: "pending")
     attrs = { name: "Cust", email: "c@example.com", fulfillment: fulfillment, status: status, total: 10, delivery_fee: 0 }
-    attrs.merge!(fulfillment == "delivery" ? { delivery_address: "1 Main St", phone: "555-234-5678" } : { pickup_date: Date.current + 3 })
+    attrs.merge!(fulfillment == "delivery" ? { address_line1: "1 Main St", city: "Chicago", state: "IL", zip: "60601", phone: "555-234-5678" } : { pickup_date: Date.current + 3 })
     o = customer.orders.new(attrs)
     o.order_items.build(baked_good: bg, name: "Cookie", price: 5, quantity: 2)
     o.save!

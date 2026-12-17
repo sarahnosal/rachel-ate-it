@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_17_120000) do
+ActiveRecord::Schema.define(version: 2026_12_17_150000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
@@ -102,6 +102,11 @@ ActiveRecord::Schema.define(version: 2026_12_17_120000) do
     t.string "fulfillment", default: "pickup", null: false
     t.text "delivery_address"
     t.integer "delivery_fee", default: 0, null: false
+    t.string "address_line1"
+    t.string "address_line2"
+    t.string "city"
+    t.string "state"
+    t.string "zip"
     t.index ["user_id"], name: "index_orders_on_user_id"
   end
 

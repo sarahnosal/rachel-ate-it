@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import OrderTotals from './OrderTotals'
-import { deliveryFee, isValidPhone, PHONE_ERROR, DELIVERY_ESTIMATE, deliveryEstimate } from './orderRules'
+import AddressFields, { addressFrom } from './AddressFields'
+import { deliveryFee, isValidPhone, formatPhone, caretAfterDigits, PHONE_ERROR, DELIVERY_ESTIMATE, deliveryEstimate } from './orderRules'
 
 // Local date as YYYY-MM-DD, for the date picker's minimum.
 function today() {
@@ -21,13 +22,13 @@ function Checkout({ user }) {
             email: "",
             phone: "",
             fulfillment: "pickup",
-            delivery_address: "",
+            ...addressFrom(),
             pickup_date: "",
             notes: "",
         }
         try {
             const saved = paymentCancelled && JSON.parse(sessionStorage.getItem('checkoutForm'))
-            return saved ? { ...blank, ...saved } : blank
+            return saved ? { ...blank, ...saved, phone: formatPhone(saved.phone) } : blank
         } catch {
             return blank
         }
@@ -49,6 +50,26 @@ function Checkout({ user }) {
     function handleChange(e) {
         setForm({ ...form, [e.target.name]: e.target.value })
     }
+
+    // Formats the number as it's typed, keeping the cursor next to the same digit
+    // so editing the middle of the number doesn't jump it to the end.
+    const phoneInput = useRef(null)
+    const phoneCaret = useRef(null)
+    function handlePhoneChange(e) {
+        const input = e.target
+        let digitsBefore = input.value.slice(0, input.selectionStart).replace(/\D/g, '').length
+        // formatPhone drops a leading 1; don't count it twice.
+        if (input.value.replace(/\D/g, '').startsWith('1') && digitsBefore > 0) digitsBefore--
+        const phone = formatPhone(input.value)
+        phoneCaret.current = caretAfterDigits(phone, digitsBefore)
+        setForm({ ...form, phone })
+    }
+    useLayoutEffect(() => {
+        const input = phoneInput.current
+        if (phoneCaret.current === null || !input || document.activeElement !== input) return
+        input.setSelectionRange(phoneCaret.current, phoneCaret.current)
+        phoneCaret.current = null
+    }, [form.phone])
 
     const delivery = form.fulfillment === "delivery"
 
@@ -74,7 +95,7 @@ function Checkout({ user }) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 ...form,
-                ...(delivery ? { pickup_date: "" } : { delivery_address: "" }),
+                ...(delivery ? { pickup_date: "" } : addressFrom()),
                 expected_subtotal: subtotal,
             }),
         })
@@ -151,18 +172,18 @@ function Checkout({ user }) {
                     </label>
                     <label>
                         <span>Phone {!delivery && <span className='checkout-optional'>(optional)</span>}</span>
-                        <input type='tel' name='phone' value={form.phone} onChange={handleChange}
+                        <input type='tel' name='phone' ref={phoneInput} value={form.phone} onChange={handlePhoneChange}
+                            autoComplete='tel-national'
                             onBlur={() => setPhoneTouched(true)} required={delivery}
                             placeholder='(555) 123-4567' aria-invalid={!!phoneError}
                             className={phoneError ? 'input-invalid' : ''} />
                         {phoneError && <span className='checkout-field-error'>{phoneError}</span>}
                     </label>
                     {delivery && (
-                        <label>
-                            Delivery address
-                            <textarea name='delivery_address' rows='3' value={form.delivery_address} onChange={handleChange}
-                                placeholder={'Street address, apt/unit\nCity, state, ZIP'} required />
-                        </label>
+                        <fieldset className='checkout-address-fields'>
+                            <legend>Delivery address</legend>
+                            <AddressFields address={form} onChange={(part, value) => setForm({ ...form, [part]: value })} />
+                        </fieldset>
                     )}
                     {delivery ? (
                         <div className='checkout-estimate'>

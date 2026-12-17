@@ -5,6 +5,7 @@ import Calendar from './Calendar'
 import EditOrderItems from './EditOrderItems'
 import OrderTotals from './OrderTotals'
 import { formatDate, whenText, money, paymentText, statusLabel } from './orderRules'
+import AddressFields, { addressFrom, isAddressComplete, ADDRESS_PARTS } from './AddressFields'
 
 
 
@@ -20,7 +21,7 @@ function OrderActions({ order, onUpdated, onNotice }) {
     // Which popup is open: null, 'reschedule', 'items', 'address' or 'cancel'.
     const [dialog, setDialog] = useState(null)
     const [date, setDate] = useState(order.pickup_date)
-    const [address, setAddress] = useState(order.delivery_address || "")
+    const [address, setAddress] = useState(() => addressFrom(order))
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState("")
     // Bumped when the server says prices changed, so the items popup reloads them.
@@ -53,7 +54,7 @@ function OrderActions({ order, onUpdated, onNotice }) {
 
     function openDialog(name) {
         setDate(order.pickup_date)
-        setAddress(order.delivery_address || "")
+        setAddress(addressFrom(order))
         setError("")
         setDialog(name)
     }
@@ -84,7 +85,7 @@ function OrderActions({ order, onUpdated, onNotice }) {
 
     function saveAddress(e) {
         e.preventDefault()
-        send(`/orders/${order.id}/address`, { delivery_address: address })
+        send(`/orders/${order.id}/address`, address)
         .then(() => setDialog(null))
         .catch(() => {})
     }
@@ -168,14 +169,14 @@ function OrderActions({ order, onUpdated, onNotice }) {
                 <form onSubmit={saveAddress} className='reschedule-modal address-modal' role='dialog' aria-labelledby={`address-title-${order.id}`}>
                     <h3 id={`address-title-${order.id}`}>Change delivery address</h3>
                     <p className='reschedule-current'>Order #{order.id} · {whenText(order)}</p>
-                    <label className='address-modal-field'>
-                        Deliver to
-                        <textarea rows='4' value={address} onChange={e => setAddress(e.target.value)}
-                            placeholder={'Street address, apt/unit\nCity, state, ZIP'} required autoFocus />
-                    </label>
+                    {order.delivery_address && (
+                        <p className='address-modal-current'>Now: {order.delivery_address}</p>
+                    )}
+                    <AddressFields address={address} autoFocus
+                        onChange={(part, value) => setAddress(a => ({ ...a, [part]: value }))} />
                     {error && <p className='checkout-errors'>{error}</p>}
                     <button type='submit' className='cart-checkout'
-                        disabled={busy || !address.trim() || address.trim() === (order.delivery_address || '').trim()}>
+                        disabled={busy || !isAddressComplete(address) || ADDRESS_PARTS.every(p => address[p].trim() === (order[p] || ''))}>
                         {busy ? 'Saving...' : 'Save address'}
                     </button>
                     <button type='button' className='order-action-link' disabled={busy} onClick={closeDialog}>Never mind</button>

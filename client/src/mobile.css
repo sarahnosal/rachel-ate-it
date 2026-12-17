@@ -12,6 +12,13 @@
     .address-modal-field {
         min-width: 0;
     }
+    /* City on its own line; state and ZIP share the next. */
+    .address-fields {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+    .address-fields .address-city {
+        grid-column: 1 / -1;
+    }
     .edit-items-list li {
         flex-wrap: wrap;
         gap: 8px;

@@ -57,7 +57,7 @@ class OrdersController < ApplicationController
 
     def update_address
         order = find_order
-        order.update_address!(params.fetch(:delivery_address, ""))
+        order.update_address!(params.permit(*Order::ADDRESS_PARTS).to_h.symbolize_keys)
         render json: order
     end
 
@@ -75,7 +75,7 @@ class OrdersController < ApplicationController
     end
 
     def order_params
-        params.permit(:name, :email, :phone, :pickup_date, :notes, :fulfillment, :delivery_address)
+        params.permit(:name, :email, :phone, :pickup_date, :notes, :fulfillment, *Order::ADDRESS_PARTS)
     end
 
     def serialize(order)

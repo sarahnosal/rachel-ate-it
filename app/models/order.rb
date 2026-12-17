@@ -33,11 +33,25 @@ class Order < ApplicationRecord
     DELIVERY_FEE = 10
     FREE_DELIVERY_AT = 200  # items subtotal of this much or more gets free delivery
 
+    # A delivery address, entered in parts. delivery_address holds all of it on one
+    # line for showing (orders placed before the parts existed only have that).
+    ADDRESS_PARTS = %i[address_line1 address_line2 city state zip].freeze
+    US_STATES = %w[
+        AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO
+        MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY
+    ].freeze
+    ZIP_FORMAT = /\A\d{5}(-\d{4})?\z/
+
     before_validation :normalize_phone
+    before_validation :normalize_address
 
     validates :name, :email, presence: true
     validates :fulfillment, inclusion: { in: FULFILLMENTS, message: "must be pickup or delivery" }
-    validates :delivery_address, presence: true, if: :delivery?
+    # Checked when the order is placed or the address changes, so older orders
+    # with only a one-line address can still be edited or cancelled.
+    validates :address_line1, :city, :state, :zip, presence: true, if: :address_needs_check?
+    validates :state, inclusion: { in: US_STATES, message: "must be a US state" }, allow_blank: true, if: :address_needs_check?
+    validates :zip, format: { with: ZIP_FORMAT, message: "must be 5 digits, like 60601" }, allow_blank: true, if: :address_needs_check?
     # Checked when the order is placed or the phone changes, so older orders
     # without a valid phone can still be edited or cancelled.
     validates :phone, presence: { message: "is required for delivery" }, if: -> { delivery? && phone_needs_check? }
@@ -61,6 +75,7 @@ class Order < ApplicationRecord
             order.pickup_date = nil  # delivery gets a 5-7 business day estimate (shown by the client) instead of a chosen date
         else
             order.delivery_address = nil
+            ADDRESS_PARTS.each { |part| order[part] = nil }
         end
         if cart.empty?
             order.errors.add(:base, "Your cart is empty")
@@ -151,7 +166,8 @@ class Order < ApplicationRecord
         update!(pickup_date: new_date)
     end
 
-    def update_address!(address)
+    # Takes the address parts: address_line1, address_line2, city, state, zip.
+    def update_address!(parts)
         unless delivery?
             errors.add(:base, "Only delivery orders have an address")
             raise ActiveRecord::RecordInvalid, self
@@ -159,9 +175,17 @@ class Order < ApplicationRecord
         transaction do
             lock!
             ensure_changeable!
-            update!(delivery_address: address.to_s.strip)
+            # All parts at once, so a blank apartment line clears the old one.
+            update!(ADDRESS_PARTS.index_with { |part| parts[part] })
         end
         self
+    end
+
+    # "123 Main St, Apt 4, Chicago, IL 60601"
+    def self.format_address(line1, line2, city, state, zip)
+        street = [line1, line2].reject(&:blank?).join(", ")
+        place = [city, [state, zip].reject(&:blank?).join(" ")].reject(&:blank?).join(", ")
+        [street, place].reject(&:blank?).join(", ")
     end
 
     def self.delivery_fee_for(fulfillment, subtotal)
@@ -292,6 +316,21 @@ class Order < ApplicationRecord
 
     def phone_needs_check?
         new_record? || will_save_change_to_phone?
+    end
+
+    def address_needs_check?
+        delivery? && (new_record? || ADDRESS_PARTS.any? { |part| will_save_change_to_attribute?(part) })
+    end
+
+    # Trims each part, capitalizes the state and writes "606011234" as "60601-1234",
+    # then rebuilds the one-line delivery_address when the parts change.
+    def normalize_address
+        ADDRESS_PARTS.each { |part| self[part] = self[part].to_s.squish.presence }
+        self.state = state&.upcase
+        self.zip = zip&.delete(" ")
+        self.zip = "#{zip[0, 5]}-#{zip[5, 4]}" if zip&.match?(/\A\d{9}\z/)
+        return unless delivery? && (new_record? || ADDRESS_PARTS.any? { |part| will_save_change_to_attribute?(part) })
+        self.delivery_address = self.class.format_address(address_line1, address_line2, city, state, zip).presence
     end
 
     # Accepts US numbers typed with spaces, dashes, dots, parentheses or a

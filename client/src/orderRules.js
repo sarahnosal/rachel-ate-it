@@ -16,6 +16,29 @@ export function isValidPhone(phone) {
     return /^[2-9]\d{2}[2-9]\d{6}$/.test(digits)
 }
 
+// Formats a US number as it's typed: "(555", "(555) 123", "(555) 123-4567". A leading
+// 1 (the country code) is dropped, and anything past 10 digits is cut off. Never ends
+// in a separator, so Backspace always removes a digit.
+export function formatPhone(value) {
+    let digits = String(value || '').replace(/\D/g, '')
+    if (digits.startsWith('1')) digits = digits.slice(1)
+    digits = digits.slice(0, 10)
+    if (digits.length === 0) return ''
+    if (digits.length <= 3) return `(${digits}`
+    if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`
+    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
+}
+
+// Where the cursor goes in `formatted` to sit just after the same number of digits as before.
+export function caretAfterDigits(formatted, digitCount) {
+    if (digitCount <= 0) return formatted.startsWith('(') ? 1 : 0
+    let seen = 0
+    for (let i = 0; i < formatted.length; i++) {
+        if (/\d/.test(formatted[i]) && ++seen === digitCount) return i + 1
+    }
+    return formatted.length
+}
+
 export const PHONE_ERROR = 'Phone must be a valid 10-digit US phone number'
 
 // Delivery arrives 5-7 business days (Mon-Fri) after the order is placed.

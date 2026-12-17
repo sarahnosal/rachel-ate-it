@@ -37,3 +37,9 @@ en:
         bcomment: Comment # so errors don't show the column name
       reply:
         body: Reply
+      order:
+        address_line1: "Street address"
+        address_line2: "Apt, suite or unit"
+        city: "City"
+        state: "State"
+        zip: "ZIP code"
