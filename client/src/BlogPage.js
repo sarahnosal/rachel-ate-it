@@ -4,10 +4,12 @@ import Box from '@mui/material/Box';
 import Modal from './Modal'
 import Comment from './Comment'
 import Button from '@mui/material/Button';
+import { useRequireLogin } from './LoginPrompt'
 
 
 function BlogPage({user}){
     const params = useParams()
+    const requireLogin = useRequireLogin()
     const [blogPost, setBlogPost] = useState({})
     const [isOpen, setIsOpen] = useState(false)
     const [bcomment, setBcomment] = useState("")
@@ -49,7 +51,9 @@ function BlogPage({user}){
             }),
         })
         .then((r) => {
-            if (r.ok) {
+            if (r.status === 401) {
+                requireLogin('Log in to post your comment.')
+            } else if (r.ok) {
                 r.json().then((data) => {
                     setComments([data,...comments])
                     closeModal()
@@ -75,7 +79,7 @@ function BlogPage({user}){
                                 backgroundColor: '#F0BEC8', border: 1, borderColor: '#DD798C'
                             },
                         }, {fontWeight: 'bold', fontFamily: 'Cormorant SC', color: '#1D6947', background: '#DD798C'}]}
-                        onClick={() => user?setIsOpen(!isOpen):alert("You must be logged in to leave a comment")}>Create Comment</Button><br /><br />
+                        onClick={() => user ? setIsOpen(!isOpen) : requireLogin('Log in to leave a comment.', () => setIsOpen(true))}>Create Comment</Button><br /><br />
                         <Box id='bp-comments'>
                             Comments:
                             {

@@ -43,12 +43,12 @@ function Comment({comment, setComments, user, onUpdate}) {
             <br />
             <span>By: {comment.user}</span><br /><br />
             <div className='post-actions'>
-                {user.id === comment.user_id && <>
+                {user?.id === comment.user_id && <>
                     <Button variant='contained' sx={BUTTON_STYLES} onClick={editor.open}>Edit</Button>
                     <Button variant='contained' sx={BUTTON_STYLES} onClick={() => handleDelete(comment.id)}>Delete</Button>
                 </>}
                 {canReply(comment, user) &&
-                    <ReplyButton url={`/comments/${comment.id}/replies`} to={comment.user} onChange={changeReplies} />}
+                    <ReplyButton url={`/comments/${comment.id}/replies`} post={comment} user={user} onChange={changeReplies} />}
             </div>
             <TextPopup editor={editor} title='Edit Your Comment' label='Comment' name='bcomment' />
             </Box>

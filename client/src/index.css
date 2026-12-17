@@ -493,16 +493,18 @@ body {
 }
 
 /* Account Page */
+/* Indented like Made It and Ate It: headings at 40px, content at 60px (10px and 20px on phones). */
 .user-name{
   color: #1D6947;
   font-family: 'Cormorant SC', serif;
-  padding-left: 20px;
+  margin-top: 40px;
+  padding-left: 40px;
   font-size: 30px;
 }
 .account-reviews, .account-comments, .account-orders{
   color: #1D6947;
   font-family: 'Cormorant SC', serif;
-  padding-left: 20px;
+  padding-left: 60px;
   
 }
 
@@ -1129,6 +1131,7 @@ body {
 }
 
 .cart-item-name {
+  overflow-wrap: anywhere;
   font-size: 22px;
   font-weight: bold;
   color: #1D6947;
@@ -1205,6 +1208,18 @@ a.cart-checkout {
 .cart-checkout:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* Cart, Checkout and the logged-out screens are indented like Made It and Ate It.
+   The admin's add and edit forms stay centered. No top padding, so the heading's
+   margin puts it at the same height as theirs. */
+.cart:not(.add-baked-good) {
+  margin: 0;
+  padding: 0 20px 20px 60px;
+}
+
+.cart:not(.add-baked-good) > #food-title {
+  margin-left: -20px; /* back out from the content's 60px to 40px */
 }
 
 /* Checkout */

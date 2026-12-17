@@ -30,7 +30,7 @@ function Reply({ reply, user, onChange }) {
             <span><b>Reply:</b> {reply.body}</span>
             <br />
             <span>By: {reply.user}</span>
-            {user.id === reply.user_id &&
+            {user?.id === reply.user_id &&
                 <div className='post-actions'>
                     <Button variant='contained' sx={BUTTON_STYLES} onClick={editor.open}>Edit</Button>
                     <Button variant='contained' sx={BUTTON_STYLES} onClick={handleDelete}>Delete</Button>

@@ -42,6 +42,7 @@ function LoginForm({ setUser }) {
                 <TextField
                     margin="normal"
                     required
+                    autoFocus
                     fullWidth
                     label="Username"
                     name="username"

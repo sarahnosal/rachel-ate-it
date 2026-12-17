@@ -1,10 +1,16 @@
-import React, {useState, useEffect} from 'react'
+import React, {useState, useEffect, useRef} from 'react'
 import {Link, useParams} from 'react-router-dom'
 import Box from '@mui/material/Box';
 import Modal from './Modal'
 import Review from './Review'
 import Button from '@mui/material/Button';
+import { useRequireLogin } from './LoginPrompt'
 
+const postToCart = bakedGoodId => fetch('/cart_items', {
+    method: 'POST',
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ baked_good_id: bakedGoodId, quantity: 1 }),
+})
 
 function BakedGoodPage({user, onCartChange}){
     const params= useParams()
@@ -14,6 +20,8 @@ function BakedGoodPage({user, onCartChange}){
     const [comment, setComment] = useState("")
     const [reviews, setReviews] = useState([])
     const [errors, setErrors] = useState([])
+    const requireLogin = useRequireLogin()
+    const addAfterLogin = useRef(false)
     // This baked good's entry in the user's cart: undefined while loading,
     // null when it isn't in the cart, otherwise the cart item ({ id, quantity, ... })
     const [cartItem, setCartItem] = useState(undefined)
@@ -30,22 +38,51 @@ function BakedGoodPage({user, onCartChange}){
     }, [params])
 
     useEffect(() => {
-        if (user && user.admin) return  // the admin has no cart
+        const adding = addAfterLogin.current
+        addAfterLogin.current = false
+        setCartError("")
+        // Guests and the admin have no cart
+        if (!user || user.admin) {
+            setCartItem(null)
+            return
+        }
+        let current = true
         setCartItem(undefined)
         fetch('/cart_items')
         .then(r => r.ok ? r.json() : Promise.reject())
-        .then(items => setCartItem(items.find(i => i.baked_good_id === Number(params.id)) || null))
-        .catch(() => setCartItem(null))
-    }, [params, user])
+        .then(async items => {
+            let item = items.find(i => i.baked_good_id === Number(params.id)) || null
+            // Finish the Add to Cart they logged in for. If it was already in their cart
+            // from before, leave the quantity alone.
+            if (adding && !item) {
+                const r = await postToCart(Number(params.id))
+                if (!r.ok) throw new Error()
+                item = await r.json()
+                onCartChange()
+            }
+            if (current) setCartItem(item)
+        })
+        .catch(() => {
+            if (!current) return
+            setCartItem(null)
+            if (adding) setCartError("Couldn't update your cart. Please try again.")
+        })
+        return () => { current = false }
+    }, [params, user, onCartChange])
+
+    function promptForCart() {
+        requireLogin('Log in to add this to your cart.', () => { addAfterLogin.current = true })
+    }
 
     // Runs one cart request; `apply` turns the response into the new cartItem.
     function updateCart(request, apply) {
         setCartBusy(true)
         setCartError("")
         request()
-        .then(r => r.ok ? apply(r) : Promise.reject())
-        .then(newItem => {
-            setCartItem(newItem)
+        .then(async r => {
+            if (r.status === 401) return promptForCart()
+            if (!r.ok) throw new Error()
+            setCartItem(await apply(r))
             onCartChange()
         })
         .catch(() => setCartError("Couldn't update your cart. Please try again."))
@@ -59,7 +96,8 @@ function BakedGoodPage({user, onCartChange}){
     })
 
     function addToCart() {
-        updateCart(jsonRequest('/cart_items', 'POST', { baked_good_id: bakedGood.id, quantity: 1 }), r => r.json())
+        if (!user) return promptForCart()
+        updateCart(() => postToCart(bakedGood.id), r => r.json())
     }
 
     function changeCartQuantity(quantity) {
@@ -102,7 +140,9 @@ function BakedGoodPage({user, onCartChange}){
             }),
         })
         .then((r) => {
-            if (r.ok) {
+            if (r.status === 401) {
+                requireLogin('Log in to post your review.')
+            } else if (r.ok) {
                 r.json().then((data) => {
                     setReviews([data,...reviews])
                     closeModal()
@@ -150,7 +190,7 @@ function BakedGoodPage({user, onCartChange}){
                                 backgroundColor: '#F0BEC8', border: 1, borderColor: '#DD798C'
                             },
                         }, {fontWeight: 'bold', fontFamily: 'Cormorant SC', color: '#1D6947', background: '#DD798C'}]}
-                        onClick={() => user?setIsOpen(!isOpen):alert("You must be logged in to leave a review")}>Create Review</Button><br /><br />
+                        onClick={() => user ? setIsOpen(!isOpen) : requireLogin('Log in to leave a review.', () => setIsOpen(true))}>Create Review</Button><br /><br />
                         <Box id='bg-reviews'>
                             Reviews: 
                             {

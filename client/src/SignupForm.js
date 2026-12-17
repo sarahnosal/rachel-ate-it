@@ -27,7 +27,7 @@ function SignupForm({ setUser }) {
                 r.json().then((userData) => setUser(userData))
             }
             else {
-                r.json().then((err) => setErrors(err.error))
+                r.json().then((err) => setErrors(err.errors))
             }
         })
     };
@@ -46,6 +46,7 @@ function SignupForm({ setUser }) {
                 sx={{fontFamily: 'Alex Brush'}}
                 margin="normal"
                 required
+                autoFocus
                 fullWidth
                 label="Username"
                 name="username"

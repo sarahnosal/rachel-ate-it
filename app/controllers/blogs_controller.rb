@@ -1,5 +1,6 @@
 class BlogsController < ApplicationController
-    skip_before_action :authorize, only: [:photo]
+    # Anyone can browse. Changing anything takes a login.
+    skip_before_action :authorize, only: [:index, :show, :photo]
     before_action :require_admin, only: [:create]
 
     def index

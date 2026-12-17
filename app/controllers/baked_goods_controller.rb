@@ -1,5 +1,6 @@
 class BakedGoodsController < ApplicationController
-    skip_before_action :authorize, only: [:photo]
+    # Anyone can browse. Changing anything takes a login.
+    skip_before_action :authorize, only: [:index, :show, :photo]
     before_action :require_admin, only: [:create, :update]
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
 

@@ -47,12 +47,12 @@ function Review({review, setReviews, user, onUpdate}) {
             <br />
             <span style={{paddingBottom: '10px'}}>By: {review.user}</span><br /><br />
             <div className='post-actions'>
-                {user.id === review.user_id && <>
+                {user?.id === review.user_id && <>
                     <Button variant='contained' sx={BUTTON_STYLES} onClick={editor.open}>Edit</Button>
                     <Button variant='contained' sx={BUTTON_STYLES} onClick={() => handleDelete(review.id)}>Delete</Button>
                 </>}
                 {canReply(review, user) &&
-                    <ReplyButton url={`/reviews/${review.id}/replies`} to={review.user} onChange={changeReplies} />}
+                    <ReplyButton url={`/reviews/${review.id}/replies`} post={review} user={user} onChange={changeReplies} />}
             </div>
             <Modal open={editor.isEditing}>
                 <form className='edit-post-form' onSubmit={editor.save}>

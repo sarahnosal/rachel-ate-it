@@ -2,7 +2,9 @@
 
 // Replies are for other people's posts, and for authors answering those who replied to theirs.
 // The server enforces the same rule; this only decides whether to show the button.
+// Guests see it on every post, and are asked to log in.
 export function canReply(post, user) {
+    if (!user) return true
     return post.user_id !== user.id || (post.replies || []).some(reply => reply.user_id !== user.id)
 }
 

@@ -3,18 +3,19 @@ import './mobile.css'
 import React, { useCallback, useEffect, useState } from 'react'
 import HomePage from './HomePage';
 import Header from './Header';
-import Login from './Login'
+import { LoginPromptProvider } from './LoginPrompt'
 
 
 function App() {
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(null) // null for guests
+  const [checkedLogin, setCheckedLogin] = useState(false)
   // auto login
   useEffect(() => {
-    fetch('/me').then((r) => {
-      if (r.ok) {
-        r.json().then((user) => setUser(user))
-      }
-    })
+    fetch('/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setUser)
+      .catch(() => {}) // browse as a guest
+      .finally(() => setCheckedLogin(true))
   }, [])
 
   // Total number of items (sum of quantities) in the logged-in user's cart,
@@ -34,15 +35,14 @@ function App() {
     else setCartCount(0)
   }, [user, refreshCartCount])
 
-  if (!user) return <Login setUser={setUser}/>
+  // Otherwise logged-in users would briefly see the guest version of each page.
+  if (!checkedLogin) return null
 
- 
-
-  if (user) return (
-    <>
+  return (
+    <LoginPromptProvider setUser={setUser}>
       <Header setUser={setUser} user={user} cartCount={cartCount}/>
       <HomePage setUser={setUser} user={user} onCartChange={refreshCartCount}/>
-    </>
+    </LoginPromptProvider>
   );
 }
 

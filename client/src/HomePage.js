@@ -14,6 +14,7 @@ import CheckoutComplete from './CheckoutComplete'
 import AddBakedGood from './AddBakedGood'
 import AddBlogPost from './AddBlogPost'
 import EditBakedGood from './EditBakedGood'
+import LoginRequired from './LoginRequired'
 
 function HomePage({user, onCartChange}) {
     const [blogs, setBlogs] = useState([])
@@ -35,6 +36,12 @@ function HomePage({user, onCartChange}) {
         })
     },[])
 
+    // Guests can log in from here, so the admin's bookmarks still work.
+    function adminOnly(page, backTo) {
+        if (!user) return <LoginRequired title='Shop admin' message='Log in with the shop account to use this page.' />
+        return user.admin ? page : <Redirect to={backTo} />
+    }
+
     return (
         <div >
             <Route exact path={['/', '/home']}>
@@ -55,30 +62,27 @@ function HomePage({user, onCartChange}) {
                 <MadeIt bakedGoods={bakedGoods} user={user} />
             </Route>
             <Route exact path='/made-it/new'>
-                {user.admin
-                    ? <AddBakedGood onAdded={bg => setBakedGoods(goods => [...goods, bg])} />
-                    : <Redirect to='/made-it' />}
+                {adminOnly(<AddBakedGood onAdded={bg => setBakedGoods(goods => [...goods, bg])} />, '/made-it')}
             </Route>
             <Route exact path='/made-it/:id(\d+)/edit'>
-                {user.admin
-                    ? <EditBakedGood onUpdated={bg => setBakedGoods(goods => goods.map(g => g.id === bg.id ? bg : g))} />
-                    : <Redirect to='/made-it' />}
+                {adminOnly(<EditBakedGood onUpdated={bg => setBakedGoods(goods => goods.map(g => g.id === bg.id ? bg : g))} />, '/made-it')}
             </Route>
             <Route exact path='/ate-it'>
                 <AteIt blogs={blogs} user={user} />
             </Route>
             <Route exact path='/ate-it/new'>
-                {user.admin
-                    ? <AddBlogPost onAdded={blog => setBlogs(posts => [...posts, blog])} />
-                    : <Redirect to='/ate-it' />}
+                {adminOnly(<AddBlogPost onAdded={blog => setBlogs(posts => [...posts, blog])} />, '/ate-it')}
             </Route>
             <Route exact path='/about'>
                 <About />
             </Route>
             <Route exact path='/account'>
-                <Account user={user}/>
+                {user
+                    ? <Account user={user}/>
+                    : <LoginRequired title='Your Account' buttonText='Login/Signup'
+                        message='Log in or create an account to see your orders, reviews and comments.' />}
             </Route>
-            {user.admin ? (
+            {user?.admin ? (
                 // The admin doesn't shop; send cart and checkout links to the orders list.
                 <Route exact path={['/cart', '/checkout', '/checkout/complete']}>
                     <Redirect to='/account' />
@@ -86,13 +90,19 @@ function HomePage({user, onCartChange}) {
             ) : (
                 <>
                     <Route exact path='/cart'>
-                        <Cart onCartChange={onCartChange} />
+                        {user
+                            ? <Cart onCartChange={onCartChange} />
+                            : <LoginRequired title='Your Cart' message='Log in to see your cart.' />}
                     </Route>
                     <Route exact path='/checkout/complete'>
-                        <CheckoutComplete onCartChange={onCartChange} />
+                        {user
+                            ? <CheckoutComplete onCartChange={onCartChange} />
+                            : <LoginRequired title='Checkout' message='Log in to see your order.' />}
                     </Route>
                     <Route exact path='/checkout'>
-                        <Checkout user={user} />
+                        {user
+                            ? <Checkout user={user} />
+                            : <LoginRequired title='Checkout' message='Log in to check out.' />}
                     </Route>
                 </>
             )}

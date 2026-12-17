@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useRequireLogin } from './LoginPrompt'
 
 // The behavior of the popups for editing posts and writing replies.
 // `saved` holds the fields as they are now (blank for a new reply); `noun` is for error messages.
 function useEditor({ url, method = 'PATCH', saved, noun, onUpdate }) {
+    const requireLogin = useRequireLogin()
     const [isEditing, setIsEditing] = useState(false)
     const [formData, setFormData] = useState(saved)
     const [saving, setSaving] = useState(false)
@@ -47,7 +49,9 @@ function useEditor({ url, method = 'PATCH', saved, noun, onUpdate }) {
             body: JSON.stringify(formData)
         })
         .then((r) => r.json().then((data) => {
-            if (r.ok) {
+            if (r.status === 401) {
+                requireLogin(`Log in to save your ${noun}.`)
+            } else if (r.ok) {
                 onUpdate(data)
                 close()
             } else {

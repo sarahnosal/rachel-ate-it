@@ -1,9 +1,12 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import Button from '@mui/material/Button';
+import { useRequireLogin } from './LoginPrompt'
 
 
 function Header({setUser, user, cartCount}) {
+    const requireLogin = useRequireLogin()
+
     function handleClick() {
         fetch('/logout', {
             method: 'DELETE'
@@ -19,9 +22,9 @@ function Header({setUser, user, cartCount}) {
         <div className='header'>
             <h1 id='title'>Rachel Ate It!</h1>
             <p id='phrase'>...so you know it's good!</p>
-            <span id='welcome' >
-                Welcome, {user.name}!
-                {!user.admin && (
+            <span id='welcome' className={user ? undefined : 'guest'}>
+                {user && `Welcome, ${user.name}!`}
+                {!user?.admin && (
                 <Link to='/cart' className='cart-icon-link'
                     aria-label={`View your cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
                     title='Your cart'>
@@ -39,13 +42,22 @@ function Header({setUser, user, cartCount}) {
                 </Link>
                 )}
             </span>
-            <Link id='nav-links-button' to='/home'>
-                <Button
-                    onClick={handleClick}
-                    variant='container'
-                    color='sucess'
-                    sx={{fontFamily: 'Cormorant SC', fontWeight: 'bold'}}>Log Out</Button>
-            </Link>
+            {user ? (
+                <Link id='nav-links-button' to='/home'>
+                    <Button
+                        onClick={handleClick}
+                        variant='container'
+                        color='sucess'
+                        sx={{fontFamily: 'Cormorant SC', fontWeight: 'bold'}}>Log Out</Button>
+                </Link>
+            ) : (
+                <div id='nav-links-button'>
+                    <Button
+                        onClick={() => requireLogin('Log in, or sign up for an account.')}
+                        variant='container'
+                        sx={{fontFamily: 'Cormorant SC', fontWeight: 'bold'}}>Log In</Button>
+                </div>
+            )}
             <nav className='NavBarItems'>
                 <ul className='nav-menu'>
                     <Link id='home' to='/home' className='nav-links'>Home</Link>
