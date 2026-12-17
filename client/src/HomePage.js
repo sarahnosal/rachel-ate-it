@@ -16,9 +16,24 @@ import AddBlogPost from './AddBlogPost'
 import EditBakedGood from './EditBakedGood'
 import LoginRequired from './LoginRequired'
 
+// Fewer, bigger photos on upright phones and tablets. mobile.css stretches them to fill
+// the screen at the same sizes, so change both together.
+function photosAcross() {
+    if (window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches) return 2
+    if (window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches) return 3
+    return 4
+}
+
 function HomePage({user, onCartChange}) {
     const [blogs, setBlogs] = useState([])
     const [bakedGoods, setBakedGoods] = useState([])
+    const [across, setAcross] = useState(photosAcross)
+
+    useEffect(() => {
+        const update = () => setAcross(photosAcross())
+        window.addEventListener('resize', update)
+        return () => window.removeEventListener('resize', update)
+    }, [])
 
     useEffect(() => {
         fetch('/blogs')
@@ -45,16 +60,18 @@ function HomePage({user, onCartChange}) {
     return (
         <div >
             <Route exact path={['/', '/home']}>
+                <div className='home'>
                 <p className='blurb'>Welcome to Rachel Ate It! Here you can explore the various baked goods that Rachel has made as well as the highlights of all the delicious dishes she's eaten. </p>
                 <h2 id='food-title'>Rachel Made It!</h2>
-                <div style={{ maxWidth: '100%', marginLeft: 'auto', marginRight: 'auto', marginTop: 10}}>
+                <div className='home-carousel'>
                     {bakedGoods.length > 0 ?
-                    <Carousel items={bakedGoods} basePath='/made-it' show={4} infiniteLoop={true}/> : <p>Baked Goods Loading...</p>}
+                    <Carousel key={across} items={bakedGoods} basePath='/made-it' show={across} infiniteLoop={true}/> : <p>Baked Goods Loading...</p>}
                 </div>
                 <h2 id='blog-title'>Rachel Ate It!</h2>
-                <div style={{ maxWidth: '100%', marginLeft: 'auto', marginRight: 'auto', marginTop: 10}}>
+                <div className='home-carousel'>
                     {blogs.length > 0 ?
-                    <Carousel items={blogs} basePath='/ate-it' show={4} infiniteLoop={true}/> : <p>Blogs Loading....</p>}
+                    <Carousel key={across} items={blogs} basePath='/ate-it' show={across} infiniteLoop={true}/> : <p>Blogs Loading....</p>}
+                </div>
                 </div>
 
             </Route>

@@ -18,6 +18,10 @@ body {
   z-index: 8;
   font-family: 'Cormorant SC', serif;
 }
+/* Only for the hamburger menu in mobile.css */
+.menu-toggle, .menu-backdrop, .menu-welcome {
+  display: none;
+}
 .blurb {
   font-family: 'Cormorant SC', serif;
   font-size: 2em;
@@ -112,6 +116,11 @@ body {
   background-color: #F3DFE3;
 }
 
+.home-carousel {
+  max-width: 100%;
+  margin: 10px auto 0;
+}
+
  /* Carousel CSS */
  .carousel-container {
   /* width: 100%; */
@@ -125,6 +134,10 @@ body {
   display: flex;
   width: 100%;
   position: relative;
+  /* Holding a finger down glides, so no link preview or text selection */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .carousel-content-wrapper {

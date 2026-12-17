@@ -10,8 +10,26 @@ const HOVER_MAX_SPEED = 0.75
 const HOVER_MIN_SPEED_RATIO = 0.35
 // How long an arrow, swipe or focus step takes, in seconds
 const STEP_SECONDS = 0.25
+// How far a finger moves, in px, before it counts as swiping or scrolling
+const SWIPE_MIN_PX = 6
+// How long a finger rests in an edge zone before it glides, like hovering with a mouse
+const HOLD_MS = 300
 // Tolerance for treating a fractional index as a whole slide
 const EPSILON = 1e-6
+
+// -1..1 for an x position over the carousel: the sign is the direction, the size grows
+// the closer it is to the outer edge, and it's 0 between the edge zones.
+function edgeSpeed(element, clientX) {
+    const rect = element.getBoundingClientRect()
+    const edge = Math.max(rect.width * HOVER_EDGE_FRACTION, HOVER_EDGE_MIN_PX)
+    const x = clientX - rect.left
+    let speed = 0
+    if (x < edge) speed = -(edge - x) / edge
+    else if (x > rect.width - edge) speed = (x - (rect.width - edge)) / edge
+    // Never crawl: even the inner rim of a zone moves at HOVER_MIN_SPEED_RATIO of full speed
+    if (speed !== 0) speed = Math.sign(speed) * (HOVER_MIN_SPEED_RATIO + (1 - HOVER_MIN_SPEED_RATIO) * Math.min(Math.abs(speed), 1))
+    return speed
+}
 
 function Carousel({items, basePath, show, infiniteLoop}) {
     const [currentIndex, setCurrentIndex] = useState(infiniteLoop ? show : 0)
@@ -27,6 +45,7 @@ function Carousel({items, basePath, show, infiniteLoop}) {
     const [hovering, setHovering] = useState(false)
     const pressedRef = useRef(false)
     const swipedRef = useRef(false)
+    const wrapperRef = useRef(null)
 
     useEffect(() => {
         setLength(items.length)
@@ -34,8 +53,8 @@ function Carousel({items, basePath, show, infiniteLoop}) {
     }, [items, infiniteLoop, show])
 
     const handleTouchStart = (e) => {
-        const touchDown = e.touches[0].clientX
-        setTouchPosition(touchDown)
+        const { clientX, clientY } = e.touches[0]
+        setTouchPosition({ x: clientX, y: clientY })
     }
 
     const handleTouchMove = (e) => {
@@ -45,17 +64,15 @@ function Carousel({items, basePath, show, infiniteLoop}) {
             return
         }
     
-        const currentTouch = e.touches[0].clientX
-        const diff = touchDown - currentTouch
-    
-        if (Math.abs(diff) > 5) swipedRef.current = true
+        const diff = touchDown.x - e.touches[0].clientX
+        const verticalDiff = touchDown.y - e.touches[0].clientY
+        if (Math.max(Math.abs(diff), Math.abs(verticalDiff)) < SWIPE_MIN_PX) return
 
-        if (diff > 5) {
-            next()
-        }
-    
-        if (diff < -5) {
-            prev()
+        // Mostly up or down is scrolling the page, even if the thumb drifts sideways
+        if (Math.abs(diff) > Math.abs(verticalDiff)) {
+            swipedRef.current = true
+            if (diff > 0) next()
+            else prev()
         }
     
         setTouchPosition(null)
@@ -86,19 +103,13 @@ function Carousel({items, basePath, show, infiniteLoop}) {
         }
     }
 
-    // Hover auto-scroll. speedRef is -1..1: the sign is the direction, the size
-    // grows the closer the cursor gets to the outer edge. Kept in a ref so mouse
-    // moves don't restart the animation loop.
+    // Auto-scroll from hovering, or holding a finger, in an edge zone (see edgeSpeed).
+    // The speed is kept in a ref so moves don't restart the animation loop.
 
-    const handleMouseMove = (e) => {
-        const rect = e.currentTarget.getBoundingClientRect()
-        const edge = Math.max(rect.width * HOVER_EDGE_FRACTION, HOVER_EDGE_MIN_PX)
-        const x = e.clientX - rect.left
-        let speed = 0
-        if (x < edge) speed = -(edge - x) / edge
-        else if (x > rect.width - edge) speed = (x - (rect.width - edge)) / edge
-        // Never crawl: even the inner rim of a zone moves at HOVER_MIN_SPEED_RATIO of full speed
-        if (speed !== 0) speed = Math.sign(speed) * (HOVER_MIN_SPEED_RATIO + (1 - HOVER_MIN_SPEED_RATIO) * Math.min(Math.abs(speed), 1))
+    // Mouse only: a tap has no "leave", so on phones it would glide forever.
+    const handlePointerMove = (e) => {
+        if (e.pointerType !== 'mouse') return
+        const speed = edgeSpeed(e.currentTarget, e.clientX)
         speedRef.current = speed
         setHovering(speed !== 0)
     }
@@ -108,6 +119,70 @@ function Carousel({items, basePath, show, infiniteLoop}) {
         pressedRef.current = false
         setHovering(false)
     }
+
+    // Press and hold. These are native listeners because React's touchmove is passive,
+    // so it couldn't stop the page from scrolling under the finger.
+    useEffect(() => {
+        const wrapper = wrapperRef.current
+        let press = null // { x, y, timer, holding } while a finger is down in an edge zone
+
+        const glide = (speed) => {
+            speedRef.current = speed
+            setHovering(speed !== 0)
+        }
+        const release = () => {
+            if (!press) return
+            clearTimeout(press.timer)
+            if (press.holding) glide(0)
+            press = null
+        }
+        const onStart = (e) => {
+            release()
+            if (e.touches.length !== 1) return // pinching
+            const { clientX, clientY } = e.touches[0]
+            const speed = edgeSpeed(wrapper, clientX)
+            if (speed === 0) return
+            const timer = setTimeout(() => {
+                press.holding = true
+                setTouchPosition(null) // it's no longer a possible swipe
+                glide(speed)
+            }, HOLD_MS)
+            press = { x: clientX, y: clientY, timer, holding: false }
+        }
+        const onMove = (e) => {
+            if (!press) return
+            const { clientX, clientY } = e.touches[0]
+            if (press.holding) {
+                if (e.cancelable) e.preventDefault()
+                glide(edgeSpeed(wrapper, clientX))
+            } else if (Math.max(Math.abs(clientX - press.x), Math.abs(clientY - press.y)) >= SWIPE_MIN_PX) {
+                release() // swiping or scrolling
+            }
+        }
+        const onEnd = (e) => {
+            // Letting go isn't a tap, so don't open the photo or press the arrow
+            if (press?.holding && e.cancelable) e.preventDefault()
+            release()
+        }
+        // Android's long-press menu. Right-click still works.
+        const onContextMenu = (e) => {
+            if (press) e.preventDefault()
+        }
+
+        wrapper.addEventListener('touchstart', onStart, { passive: true })
+        wrapper.addEventListener('touchmove', onMove, { passive: false })
+        wrapper.addEventListener('touchend', onEnd)
+        wrapper.addEventListener('touchcancel', release)
+        wrapper.addEventListener('contextmenu', onContextMenu)
+        return () => {
+            clearTimeout(press?.timer)
+            wrapper.removeEventListener('touchstart', onStart)
+            wrapper.removeEventListener('touchmove', onMove)
+            wrapper.removeEventListener('touchend', onEnd)
+            wrapper.removeEventListener('touchcancel', release)
+            wrapper.removeEventListener('contextmenu', onContextMenu)
+        }
+    }, [])
 
     // All movement happens here, a fraction of a slide per animation frame. CSS
     // transitions can't be used: they would animate the wrap as a rewind.
@@ -220,7 +295,7 @@ function Carousel({items, basePath, show, infiniteLoop}) {
 
     return (
         <div className="carousel-container">
-            <div className="carousel-wrapper" onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave} onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
+            <div className="carousel-wrapper" ref={wrapperRef} onPointerMove={handlePointerMove} onMouseLeave={handleMouseLeave} onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
                 {
                 (isRepeating || currentIndex > 0) &&
                 <button onClick={prev} className="left-arrow">
