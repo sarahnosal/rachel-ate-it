@@ -6,4 +6,6 @@ if Stripe.api_key.to_s.start_with?("sk_live_") && !Rails.env.production?
   raise "A live Stripe key is set in #{Rails.env}. Use a test key (sk_test_...) outside production."
 end
 
-Rails.application.config.x.app_url = ENV.fetch("APP_URL", "http://localhost:4000")
+# APP_URL wins when set (your own domain). On Render, RENDER_EXTERNAL_URL is the
+# site's onrender.com address, which Render sets by itself.
+Rails.application.config.x.app_url = ENV["APP_URL"].presence || ENV["RENDER_EXTERNAL_URL"].presence || "http://localhost:4000"

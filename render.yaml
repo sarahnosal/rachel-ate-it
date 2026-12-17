@@ -1,0 +1,50 @@
+# Render Blueprint: describes the site and its database so Render can create both.
+# In the Render dashboard: New → Blueprint, then pick this repository.
+# Docs: https://render.com/docs/blueprint-spec
+
+databases:
+  - name: rachel-ate-it-db
+    databaseName: rachel_ate_it
+    user: rachel_ate_it
+    # Free: 1 GB, no backups, and it expires 30 days after it's created. Change to
+    # basic-256mb (the smallest paid plan) before then to keep the data.
+    plan: free
+    region: ohio # the site and database must be in the same region
+
+services:
+  - type: web
+    name: rachel-ate-it
+    runtime: ruby # Ruby version comes from .ruby-version; Node from NODE_VERSION below
+    # Free sleeps after 15 minutes without visitors, and the next visit waits about
+    # a minute. Change to starter (the smallest plan that never sleeps) when it's busy.
+    plan: free
+    region: ohio
+    buildCommand: ./bin/render-build.sh # also runs the database migrations
+    startCommand: bundle exec puma -C config/puma.rb
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rachel-ate-it-db
+          property: connectionString
+      # Signs the login cookies. Render makes a random one.
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: RAILS_ENV
+        value: production
+      - key: RAILS_SERVE_STATIC_FILES
+        value: "true"
+      - key: RAILS_LOG_TO_STDOUT
+        value: "true"
+      - key: NODE_VERSION
+        value: "24"
+      # Entered by you in the Render dashboard when the Blueprint is created
+      # (sync: false keeps them out of this file).
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      # Where Stripe sends customers back to after paying. Leave it empty to use the
+      # site's onrender.com address; set it if you add your own domain.
+      - key: APP_URL
+        sync: false
