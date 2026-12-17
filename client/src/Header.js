@@ -38,13 +38,11 @@ function Header({setUser, user, cartCount, unreadMessages}) {
     }
 
     function handleClick() {
+        // Clear the user straight away, so the page change this click causes
+        // doesn't start logged-in requests (like the unread-message check).
+        setUser(null)
         fetch('/logout', {
             method: 'DELETE'
-        })
-        .then((r) => {
-            if (r.ok) {
-                setUser(null)
-            }
         })
     }
 

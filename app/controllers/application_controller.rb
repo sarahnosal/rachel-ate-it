@@ -4,8 +4,17 @@ class ApplicationController < ActionController::API
   rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity_response
 
   before_action :authorize
+  after_action :keep_session_cookie_unchanged, if: -> { request.get? }
 
   private
+
+  # The cookie store re-sends the session cookie on every response that read it.
+  # A GET that was already in flight when the user logged out (the header's
+  # unread-message check, say) would then put the old login back. Only signup,
+  # login and logout change the session, and none of those are GETs.
+  def keep_session_cookie_unchanged
+    request.session_options[:skip] = true
+  end
 
   def render_unprocessable_entity_response(invalid)
     render json: { errors: invalid.record.errors.full_messages }, status: :unprocessable_entity
