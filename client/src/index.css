@@ -135,7 +135,10 @@ body {
 
 .carousel-content {
   display: flex;
-  transition: all 250ms linear;
+  /* translateX percentages are of this box, so it has to be exactly `show` slides
+     wide: no side padding. The margin hides the first visible slide's gutter. */
+  margin-left: -8px;
+  padding: 8px 0;
   -ms-overflow-style: none;  /* hide scrollbar in IE and Edge */
   scrollbar-width: none;  /* hide scrollbar in Firefox */
 }
@@ -183,10 +186,128 @@ body {
   width: calc(100% / 4);
 }
 
-/* Crop rather than squash photos that aren't the carousel's shape. */
+/* One shape for every picture keeps the carousels the same height, whatever gets
+   uploaded (otherwise the tallest photo sets its row's height). Crop, don't squash. */
 .carousel-content img {
   object-fit: cover;
+  width: 100%;
+  aspect-ratio: 1292 / 1308; /* nearly square */
 }
+
+/* The link is the slide, so it stretches to the row and the picture fills it. */
+.carousel-slide {
+  display: flex;
+  box-sizing: border-box;
+  padding-left: 8px;
+}
+
+/* Inset, because the carousel clips anything outside the slide. */
+.carousel-slide:focus-visible img {
+  outline: 3px solid #1D6947;
+  outline-offset: -3px;
+}
+/* On its own line at the top of the card, where user-typed text never appears. */
+.owner-badge {
+  display: block;
+  width: fit-content;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #1D6947;
+  color: #F3DFE3;
+  font-family: 'Cormorant SC', serif;
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Editing a review or comment */
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* The shared Modal's padding is inline, hence !important */
+.modal:has(.edit-post-form) {
+  padding: 32px !important;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.edit-post-form {
+  width: min(400px, calc(100vw - 96px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #1D6947;
+}
+
+.edit-post-title,
+.edit-post-error {
+  overflow-wrap: anywhere; /* names can be long */
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+}
+
+.edit-post-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: bold;
+}
+
+.edit-post-form input,
+.edit-post-form textarea {
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #DD798C;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px; /* anything smaller makes iPhones zoom in */
+  color: #1D6947;
+}
+
+.edit-post-form input {
+  width: 80px;
+}
+
+.edit-post-form textarea {
+  resize: vertical;
+}
+
+.edit-post-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Replies under a review or comment */
+.reply-thread {
+  list-style: none;
+  margin: 0 0 0 16px;
+  padding: 0 0 0 10px;
+  border-left: 2px solid #DD798C;
+  font-family: 'Cormorant SC', serif;
+  font-size: 18px;
+}
+
+.reply {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #1D6947;
+  background: #F0BEC8;
+  overflow-wrap: anywhere;
+}
+
+.reply-error {
+  margin: 6px 0 0;
+  font-weight: bold;
+}
+
 /* About Page */
 
 .rachel img { 
@@ -306,9 +427,9 @@ body {
   padding: 40px;
   display: inline-block;
 }
-/* Baked good photos show as squares like the original menu pictures; uploads
+/* Baked good and post photos show as squares like the original pictures; uploads
    in other shapes (e.g. Instagram's 4:5 portrait) are cropped from the center. */
-.foodImage, #bg-image {
+.foodImage, .blogImage, #bg-image, #bp-image {
   aspect-ratio: 1 / 1;
   object-fit: cover;
 }
@@ -338,6 +459,8 @@ body {
   padding: 0;
   margin: 0;
   max-width: 600px;
+  white-space: pre-line; /* keep the paragraphs Rachel typed */
+  overflow-wrap: anywhere; /* long pasted links */
 }
 #bg-reviews, #bp-comments {
   font-family: 'Alex Brush', cursive;
@@ -362,11 +485,6 @@ body {
   display: flex;
   position: absolute;
   left: 38%;
-}
-.update-buttons{
-  display: flex;
-  position: absolute;
-  left: 27%;
 }
 .comment-buttons{
   display: flex;
@@ -1173,7 +1291,27 @@ a.cart-checkout {
   width: 120px;
 }
 
-/* Title on the left, the admin's add button on the right of the same line. */
+/* Editing a listing */
+.edit-listing-link {
+  margin-left: 8px;
+}
+
+/* Flex, so the second button drops below the first when there isn't room. */
+.menu-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-item-actions .review-link {
+  width: auto;
+}
+
+.listing-price-note {
+  margin: 0;
+}
+
+/* Title on the left, the admin's add button on the right (Made It and Ate It). */
 .made-it-header {
   display: flex;
   align-items: baseline;

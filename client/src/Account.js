@@ -6,7 +6,7 @@ import OrderHistory from './OrderHistory'
 import AdminOrders from './AdminOrders'
 import AdminCheckouts from './AdminCheckouts'
 
-// The shop admin sees every placed order instead of their own orders, reviews and comments.
+// The shop admin sees every placed order instead of their own. Everyone sees their own reviews and comments.
 function Account({user}){
     if (user.admin) {
         return (
@@ -14,13 +14,20 @@ function Account({user}){
                 <h2 className='user-name'>Hello {user.name}! Here are all the orders placed so far.</h2>
                 <AdminOrders />
                 <AdminCheckouts />
+                <YourPosts user={user} />
             </div>
         )
     }
-    return <CustomerAccount user={user} />
+    return (
+        <div>
+            <h2 className='user-name'>Hello {user.name}! Take a look at your account below! </h2>
+            <OrderHistory />
+            <YourPosts user={user} />
+        </div>
+    )
 }
 
-function CustomerAccount({user}){
+function YourPosts({user}){
 
     const [reviews, setReviews] = useState([])
     const [comments, setComments] = useState([])
@@ -46,9 +53,7 @@ function CustomerAccount({user}){
 
 
     return(
-        <div>
-            <h2 className='user-name'>Hello {user.name}! Take a look at your account below! </h2>
-            <OrderHistory />
+        <>
             <div className='account-reviews'>
                 <h3>Your Reviews:</h3>
                 <Grid container rowSpacing={2} columnSpacing={3}className='user-reviews-list'>
@@ -88,7 +93,7 @@ function CustomerAccount({user}){
                     ))}
                 </Grid>
             </div>
-        </div>
+        </>
     )
 }
 export default Account

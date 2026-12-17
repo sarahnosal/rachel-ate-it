@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_16_190000) do
+ActiveRecord::Schema.define(version: 2026_12_16_210000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
@@ -33,6 +33,16 @@ ActiveRecord::Schema.define(version: 2026_12_16_190000) do
     t.string "description"
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+  end
+
+  create_table "blog_photos", force: :cascade do |t|
+    t.bigint "blog_id", null: false
+    t.binary "data", null: false
+    t.string "content_type", null: false
+    t.integer "byte_size", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["blog_id"], name: "index_blog_photos_on_blog_id", unique: true
   end
 
   create_table "blogs", force: :cascade do |t|
@@ -109,6 +119,19 @@ ActiveRecord::Schema.define(version: 2026_12_16_190000) do
     t.index ["stripe_checkout_session_id"], name: "index_payments_on_stripe_checkout_session_id", unique: true
   end
 
+  create_table "replies", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "review_id"
+    t.bigint "comment_id"
+    t.text "body", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["comment_id"], name: "index_replies_on_comment_id"
+    t.index ["review_id"], name: "index_replies_on_review_id"
+    t.index ["user_id"], name: "index_replies_on_user_id"
+    t.check_constraint "num_nonnulls(review_id, comment_id) = 1", name: "replies_one_parent"
+  end
+
   create_table "reviews", force: :cascade do |t|
     t.integer "user_id"
     t.integer "baked_good_id"
@@ -129,10 +152,14 @@ ActiveRecord::Schema.define(version: 2026_12_16_190000) do
   end
 
   add_foreign_key "baked_good_photos", "baked_goods"
+  add_foreign_key "blog_photos", "blogs"
   add_foreign_key "cart_items", "baked_goods"
   add_foreign_key "cart_items", "users"
   add_foreign_key "order_items", "baked_goods"
   add_foreign_key "order_items", "orders"
   add_foreign_key "orders", "users"
   add_foreign_key "payments", "orders"
+  add_foreign_key "replies", "comments", on_delete: :cascade
+  add_foreign_key "replies", "reviews", on_delete: :cascade
+  add_foreign_key "replies", "users"
 end

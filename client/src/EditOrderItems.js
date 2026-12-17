@@ -50,7 +50,7 @@ const MENU_PROPS = {
 // sends it when the customer saves. Items already on the order keep the price
 // they were ordered at; newly added ones use today's price (the server does
 // the same when it recalculates the total).
-function EditOrderItems({ order, busy, error, onSave, onClose }) {
+function EditOrderItems({ order, busy, error, pricesVersion, onSave, onClose }) {
     const [lines, setLines] = useState(() =>
         order.order_items.map(i => ({ baked_good_id: i.baked_good_id, name: i.name, price: i.price, quantity: i.quantity }))
     )
@@ -61,9 +61,16 @@ function EditOrderItems({ order, busy, error, onSave, onClose }) {
     useEffect(() => {
         fetch('/baked_goods')
         .then(r => r.ok ? r.json() : Promise.reject())
-        .then(setMenu)
+        .then(menu => {
+            setMenu(menu)
+            const ordered = new Set(order.order_items.map(i => i.baked_good_id))
+            setLines(lines => lines.map(line => {
+                const today = !ordered.has(line.baked_good_id) && menu.find(b => b.id === line.baked_good_id)
+                return today ? { ...line, name: today.name, price: today.price } : line
+            }))
+        })
         .catch(() => setMenuError("Couldn't load the menu, so you can't add new items right now."))
-    }, [])
+    }, [order.order_items, pricesVersion])
 
     function setQuantity(id, quantity) {
         setLines(lines => lines
@@ -92,7 +99,7 @@ function EditOrderItems({ order, busy, error, onSave, onClose }) {
 
     function handleSubmit(e) {
         e.preventDefault()
-        onSave(lines.map(({ baked_good_id, quantity }) => ({ baked_good_id, quantity })))
+        onSave(lines.map(({ baked_good_id, quantity }) => ({ baked_good_id, quantity })), subtotal)
     }
 
     return (

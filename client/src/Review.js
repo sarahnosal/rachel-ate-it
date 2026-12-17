@@ -1,60 +1,27 @@
-import React, { useState } from 'react'
+import React from 'react'
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Modal from './Modal';
+import OwnerBadge from './OwnerBadge';
+import ReplyButton from './ReplyButton';
+import ReplyThread from './ReplyThread';
+import { canReply, confirmDelete, repliesUpdater } from './replies';
+import useEditor from './useEditor';
+import { BUTTON_STYLES } from './buttonStyles';
 
 
-function Review({review, setReviews, user, errors, onUpdate}) {
-    const [isOpen, setIsOpen] = useState(false)
-    const [isOpenComment, setIsOpenComment] = useState(false)
-    const [formData, setFormData] = useState({
-        score: "",
-        comment: ""
+function Review({review, setReviews, user, onUpdate}) {
+    const editor = useEditor({
+        url: `/reviews/${review.id}`,
+        saved: {score: review.score, comment: review.comment},
+        noun: 'review',
+        onUpdate,
     })
-    function closeModal() {
-        setIsOpen(false)
-        setIsOpenComment(false)
-        setFormData("")
-    }
 
-    function handleUpdateScore(e){
-        e.preventDefault()
-        fetch(`/reviews/${review.id}`, {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ 
-                score: formData.score,
-            })
-        })
-        .then((r) => r.json())
-        .then(data => {
-            onUpdate(data)
-            closeModal()
-            setFormData("")
-        })
-    }
-    function handleUpdateComment(e){
-        e.preventDefault()
-        fetch(`/reviews/${review.id}`, {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ 
-                comment: formData.comment,
-            })
-        })
-        .then((r) => r.json())
-        .then(data => {
-            onUpdate(data)
-            closeModal()
-            setFormData("")
-        })
-    }
+    const changeReplies = repliesUpdater(setReviews, review.id)
 
     function handleDelete(id){
+        if (!confirmDelete(review, 'review')) return
 
         fetch(`/reviews/${id}`,
         {
@@ -70,107 +37,57 @@ function Review({review, setReviews, user, errors, onUpdate}) {
         })
     }
 
-    function handleChange(e) {
-        const key= e.target.name
-        const value= e.target.value
-        setFormData({...formData, [key]:value})
-    }
-
     return (
         <div>
             <Box sx={{fontSize: '20px', fontFamily: 'Cormorant SC', border: 2, marginTop: '10px', padding: '10px', background: '#F0BEC8'}}>
-            <span style={{marginBottom: '0px'}}><b>Score:</b> {review.score}/5</span>{'    '}{user.name === review.user ? <Button onClick={() => user?setIsOpen(!isOpen):alert("You must be logged in to leave a review")} variant='contained' sx={[{
-                            '&:hover': {
-                                backgroundColor: '#F0BEC8', border: 1, borderColor: '#DD798C'
-                            },}, {fontWeight: 'bold', fontFamily: 'Cormorant SC', color: '#1D6947', background: '#DD798C', height: '25px', width: '70px'}]}>Change</Button> : null}
-            <Modal open={isOpen}>
-                            {errors.map((e) => <p key={e}>{e}</p>)}
-                            <form onSubmit={handleUpdateScore}>
-                                <p style={{marginTop: 0, fontWeight: 'bold', textAlign: 'center', color: '#1D6947'}}>Update Your Score</p>
-                                <div className='form-input'>
-                                    <label style={{marginBottom: 0, marginRight: '5px', paddingTop: '5px', color: '#1D6947'}}>Score: </label>
-                                    <input 
-                                    name='score'
-                                    type='integer'
-                                    value={formData.score}
-                                    onChange={handleChange}
-                                    />
-                                </div>
-                                <div className='update-buttons'>
-                                    <Button sx={[{
-                                                '&:hover': {backgroundColor: '#F0BEC8', 
-                                                border: 1, 
-                                                borderColor: '#DD798C'},
-                                                }, 
-                                                {fontWeight: 'bold', 
-                                                fontFamily: 'Cormorant SC', 
-                                                color: '#1D6947', 
-                                                background: '#DD798C'}]}
-                                    type='submit' >Submit</Button>&nbsp;&nbsp;
-                                    <Button sx={[{
-                                            '&:hover': {backgroundColor: '#F0BEC8', 
-                                            border: 1, 
-                                            borderColor: '#DD798C'},
-                                            }, 
-                                            {fontWeight: 'bold', 
-                                            fontFamily: 'Cormorant SC', 
-                                            color: '#1D6947', 
-                                            background: '#DD798C'}]}
-                                onClick={() => closeModal()} >Close</Button>
-                            </div>
-                            </form>
-            </Modal>
+            {review.by_owner && <OwnerBadge />}
+            <span style={{marginBottom: '0px'}}><b>Score:</b> {review.score}/5</span>
             <br />
-            <span style={{paddingBottom: '3px'}}><b>Comment:</b> {review.comment}</span>{'      '}{user.name === review.user ? <Button onClick={() => user?setIsOpenComment(!isOpenComment):alert("You must be logged in to leave a review")} variant='contained' sx={[{
-                            '&:hover': {
-                                backgroundColor: '#F0BEC8', border: 1, borderColor: '#DD798C'
-                            },}, {fontWeight: 'bold', fontFamily: 'Cormorant SC', color: '#1D6947', background: '#DD798C', height: '25px', width: '70px'}]}>Change</Button> : null}
-            <Modal open={isOpenComment}>
-                            {errors.map((e) => <p key={e}>{e}</p>)}
-                            <form onSubmit={handleUpdateComment}>
-                                <p style={{marginTop: 0, fontWeight: 'bold', textAlign: 'center', color: '#1D6947'}}>Update Your Comment</p>
-                                <div className='form-input'>
-                                    <label style={{marginBottom: 0, marginRight: '5px', paddingTop: '5px', color: '#1D6947'}}>Comment: </label>
-                                    <input 
-                                    name='comment'
-                                    type='textarea'
-                                    value={formData.comment}
-                                    onChange={handleChange}
-                                    />
-                                </div>
-                                <div className='update-buttons'>
-                                    <Button sx={[{
-                                                '&:hover': {backgroundColor: '#F0BEC8', 
-                                                border: 1, 
-                                                borderColor: '#DD798C'},
-                                                }, 
-                                                {fontWeight: 'bold', 
-                                                fontFamily: 'Cormorant SC', 
-                                                color: '#1D6947', 
-                                                background: '#DD798C'}]}
-                                    type='submit' >Submit</Button>&nbsp;&nbsp;
-                                    <Button sx={[{
-                                            '&:hover': {backgroundColor: '#F0BEC8', 
-                                            border: 1, 
-                                            borderColor: '#DD798C'},
-                                            }, 
-                                            {fontWeight: 'bold', 
-                                            fontFamily: 'Cormorant SC', 
-                                            color: '#1D6947', 
-                                            background: '#DD798C'}]}
-                                onClick={() => closeModal()} >Close</Button>
-                            </div>
-                            </form>
-            </Modal>
+            <span style={{paddingBottom: '3px'}}><b>Comment:</b> {review.comment}</span>
             <br />
             <span style={{paddingBottom: '10px'}}>By: {review.user}</span><br /><br />
-            {user.name === review.user ? <Button variant='contained' sx={[{
-                            '&:hover': {
-                                backgroundColor: '#F0BEC8', border: 1, borderColor: '#DD798C'
-                            },
-                        }, {fontWeight: 'bold', fontFamily: 'Cormorant SC', color: '#1D6947', background: '#DD798C', marginRight: 0, display: 'flex', marginTop: '10px'}]}
-            onClick= {() => handleDelete(review.id)}>Delete</Button> : null}
+            <div className='post-actions'>
+                {user.id === review.user_id && <>
+                    <Button variant='contained' sx={BUTTON_STYLES} onClick={editor.open}>Edit</Button>
+                    <Button variant='contained' sx={BUTTON_STYLES} onClick={() => handleDelete(review.id)}>Delete</Button>
+                </>}
+                {canReply(review, user) &&
+                    <ReplyButton url={`/reviews/${review.id}/replies`} to={review.user} onChange={changeReplies} />}
+            </div>
+            <Modal open={editor.isEditing}>
+                <form className='edit-post-form' onSubmit={editor.save}>
+                    <p className='edit-post-title'>Edit Your Review</p>
+                    <label>Score (1 to 5)
+                        <input
+                            name='score'
+                            type='number'
+                            min='1'
+                            max='5'
+                            step='1'
+                            required
+                            autoFocus
+                            value={editor.formData.score}
+                            onChange={editor.handleChange}
+                        />
+                    </label>
+                    <label>Comment
+                        <textarea
+                            name='comment'
+                            rows='4'
+                            required
+                            value={editor.formData.comment}
+                            onChange={editor.handleChange}
+                        />
+                    </label>
+                    {editor.error && <p className='edit-post-error' role='alert'>{editor.error}</p>}
+                    <div className='edit-post-buttons'>
+                        <Button sx={BUTTON_STYLES} type='submit' disabled={editor.saving}>Submit</Button>
+                        <Button sx={BUTTON_STYLES} onClick={editor.close} disabled={editor.saving}>Close</Button>
+                    </div>
+                </form>
+            </Modal>
             </Box>
+            <ReplyThread replies={review.replies} user={user} onChange={changeReplies} />
             <br />
         </div>
     )

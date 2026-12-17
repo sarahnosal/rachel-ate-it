@@ -36,12 +36,15 @@ function Checkout({ user }) {
     const [submitting, setSubmitting] = useState(false)
     const [phoneTouched, setPhoneTouched] = useState(false)
 
+    // Bumped when the server says prices changed, to reload them.
+    const [reload, setReload] = useState(0)
+
     useEffect(() => {
         fetch('/cart_items')
         .then(r => r.ok ? r.json() : Promise.reject())
         .then(setItems)
         .catch(() => setLoadError("Couldn't load your cart."))
-    }, [])
+    }, [reload])
 
     function handleChange(e) {
         setForm({ ...form, [e.target.name]: e.target.value })
@@ -69,7 +72,11 @@ function Checkout({ user }) {
         fetch('/orders', {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(delivery ? { ...form, pickup_date: "" } : { ...form, delivery_address: "" }),
+            body: JSON.stringify({
+                ...form,
+                ...(delivery ? { pickup_date: "" } : { delivery_address: "" }),
+                expected_subtotal: subtotal,
+            }),
         })
         .then(r => r.json().then(data => ({ ok: r.ok, data })))
         .then(({ ok, data }) => {
@@ -79,6 +86,7 @@ function Checkout({ user }) {
                 window.location.assign(data.checkout_url)
             } else {
                 setErrors(data.errors || ["Something went wrong placing your order."])
+                if (data.price_changed) setReload(n => n + 1)
                 setSubmitting(false)
             }
         })

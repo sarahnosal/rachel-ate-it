@@ -31,3 +31,9 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    attributes:
+      comment:
+        bcomment: Comment # so errors don't show the column name
+      reply:
+        body: Reply

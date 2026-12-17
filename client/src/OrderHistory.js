@@ -23,6 +23,8 @@ function OrderActions({ order, onUpdated, onNotice }) {
     const [address, setAddress] = useState(order.delivery_address || "")
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState("")
+    // Bumped when the server says prices changed, so the items popup reloads them.
+    const [pricesVersion, setPricesVersion] = useState(0)
 
     // Cancelling removes these controls, so skip state updates once unmounted.
     const mounted = useRef(true)
@@ -89,16 +91,17 @@ function OrderActions({ order, onUpdated, onNotice }) {
 
     // Paid orders: a lower total is refunded right away; a higher one sends the
     // customer to Stripe to pay the difference, and the changes save once paid.
-    function saveItems(items) {
+    function saveItems(items, expectedSubtotal) {
         setBusy(true)
         setError("")
         fetch(`/orders/${order.id}/items`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ items }),
+            body: JSON.stringify({ items, expected_subtotal: expectedSubtotal }),
         })
         .then(r => r.json().then(data => ({ ok: r.ok, data })))
         .then(({ ok, data }) => {
+            if (data.price_changed) setPricesVersion(v => v + 1)
             if (!ok) throw new Error([].concat(data.errors || "Something went wrong.").join(" "))
             if (data.checkout_url) {
                 window.location.assign(data.checkout_url)
@@ -158,7 +161,7 @@ function OrderActions({ order, onUpdated, onNotice }) {
             )}
 
             <Modal open={dialog === 'items'}>
-                <EditOrderItems order={order} busy={busy} error={error} onSave={saveItems} onClose={closeDialog} />
+                <EditOrderItems pricesVersion={pricesVersion} order={order} busy={busy} error={error} onSave={saveItems} onClose={closeDialog} />
             </Modal>
 
             <Modal open={dialog === 'address'}>

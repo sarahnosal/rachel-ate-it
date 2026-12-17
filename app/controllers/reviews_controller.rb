@@ -1,8 +1,8 @@
 class ReviewsController < ApplicationController
-    skip_before_action :authorize, only: [:index, :show]    
+    rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
 
     def index
-        reviews = Review.all
+        reviews = Review.newest_first.includes(replies: :user)
         render json: reviews
     end
 
@@ -12,7 +12,7 @@ class ReviewsController < ApplicationController
     end
 
     def create
-        review =  @current_user.reviews.create!(review_params)
+        review =  @current_user.reviews.create!(create_params)
         render json: review, status: :created 
     end
 
@@ -23,15 +23,21 @@ class ReviewsController < ApplicationController
     end
 
     def update
-        review = Review.find_by(id: params[:id])
-        review.update!(review_params)
+        review = @current_user.reviews.find(params[:id])
+        review.update!(update_params)
         render json: review
     end
 
     private
 
-    def review_params
-        params.require(:review).permit(:score, :comment, :user_id, :baked_good_id)
+    # Never :user_id. The author is always the logged-in user.
+    def create_params
+        params.require(:review).permit(:score, :comment, :baked_good_id)
+    end
+
+    # Editing changes the content only, not what it's about.
+    def update_params
+        params.require(:review).permit(:score, :comment)
     end
     
 end

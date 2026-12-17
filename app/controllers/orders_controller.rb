@@ -3,6 +3,7 @@
 # see StripePayments.
 class OrdersController < ApplicationController
     rescue_from Stripe::StripeError, StripePayments::Error, with: :render_payment_error
+    rescue_from Order::PricesChanged, with: :render_prices_changed
     before_action :forbid_admin, only: [:create]
 
     def index
@@ -11,7 +12,7 @@ class OrdersController < ApplicationController
 
     # Creates an unpaid order and returns the Stripe page to pay on.
     def create
-        order = Order.place_from_cart!(@current_user, order_params)
+        order = Order.place_from_cart!(@current_user, order_params, expected_subtotal: params[:expected_subtotal])
         begin
             url = StripePayments.start_order_checkout!(order)
         rescue Stripe::StripeError, StripePayments::Error
@@ -43,12 +44,13 @@ class OrdersController < ApplicationController
         render json: order
     end
 
-    # Change the order's contents: { items: [{ baked_good_id, quantity }, ...] }
+    # Change the order's contents: { items: [{ baked_good_id, quantity }, ...], expected_subtotal }
     # Responds with the order, plus checkout_url when the customer needs to pay
     # more (the changes are saved after they pay) or refunded_cents when money went back.
     def update_items
         order = find_order
-        result = order.change_items!(params.require(:items).map { |i| i.permit(:baked_good_id, :quantity) })
+        result = order.change_items!(params.require(:items).map { |i| i.permit(:baked_good_id, :quantity) },
+                                     expected_subtotal: params[:expected_subtotal])
         render json: { order: serialize(order.reload), checkout_url: result[:checkout_url],
                        amount_due_cents: result[:amount_due_cents], refunded_cents: result[:refunded_cents] }
     end
@@ -78,6 +80,13 @@ class OrdersController < ApplicationController
 
     def serialize(order)
         OrderSerializer.new(order).as_json
+    end
+
+    # The page reloads its prices on price_changed, so they can check the new total.
+    def render_prices_changed
+        render json: { price_changed: true,
+                       errors: ["Prices or items changed since this page loaded. Check the updated total, then try again."] },
+               status: :conflict
     end
 
     def render_payment_error(error)

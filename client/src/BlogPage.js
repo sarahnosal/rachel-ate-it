@@ -80,7 +80,7 @@ function BlogPage({user}){
                             Comments:
                             {
                                 comments.map((comment) => (
-                                    <Comment comment={comment} user={user} setComments={setComments} errors={errors} onUpdate={handleUpdate}/>))
+                                    <Comment key={comment.id} comment={comment} user={user} setComments={setComments} onUpdate={handleUpdate}/>))
                             }
                         </Box>
                         <Modal open={isOpen}>

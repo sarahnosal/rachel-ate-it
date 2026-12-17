@@ -25,6 +25,9 @@ class Order < ApplicationRecord
         latest_per_user.reject { |o| last_paid_at[o.user_id] && last_paid_at[o.user_id] > o.created_at }
     end
 
+    # The customer was shown a different total, e.g. because the admin has since changed a price.
+    class PricesChanged < StandardError; end
+
     FULFILLMENTS = %w[pickup delivery].freeze
 
     DELIVERY_FEE = 10
@@ -50,8 +53,8 @@ class Order < ApplicationRecord
 
     # Builds an unpaid order from the user's cart. The cart is emptied once the
     # order is paid for (see mark_paid!), so backing out of payment keeps it.
-    def self.place_from_cart!(user, attrs)
-        cart = user.cart_items.includes(:baked_good)
+    def self.place_from_cart!(user, attrs, expected_subtotal: nil)
+        cart = user.cart_items.includes(:baked_good).to_a
         order = user.orders.new(attrs)
         order.status = "awaiting_payment"
         if order.delivery?
@@ -63,6 +66,7 @@ class Order < ApplicationRecord
             order.errors.add(:base, "Your cart is empty")
             raise ActiveRecord::RecordInvalid, order
         end
+        check_seen_subtotal!(cart.sum { |i| i.baked_good.price * i.quantity }, expected_subtotal)
 
         transaction do
             cart.each do |item|
@@ -191,9 +195,10 @@ class Order < ApplicationRecord
     #   - total goes up: nothing changes yet; returns { checkout_url:, amount_due_cents: }
     #     and the changes are saved once the customer pays the difference
     # Returns a hash describing what happened.
-    def change_items!(lines)
+    def change_items!(lines, expected_subtotal: nil)
         normalized, new_subtotal = prepare_items(lines)
         ensure_changeable!
+        Order.check_seen_subtotal!(new_subtotal, expected_subtotal)
         return { saved: apply_items!(normalized) } unless paid_by_card?
 
         new_total_cents = (new_subtotal + Order.delivery_fee_for(fulfillment, new_subtotal)) * 100
@@ -211,11 +216,12 @@ class Order < ApplicationRecord
         end
     end
 
-    # Applies already-validated item lines ([{ baked_good_id:, quantity: }]).
-    # Items already on the order keep the price they were ordered at; newly
-    # added items use today's price.
+    # Applies lines from prepare_items ([{ baked_good_id:, quantity:, name:, price: }]).
+    # Items already on the order keep the price they were ordered at; newly added
+    # items get the name and price they were quoted at, which is what was paid.
     def apply_items!(lines)
         wanted = lines.to_h { |l| [l[:baked_good_id].to_i, l[:quantity].to_i] }
+        quotes = lines.index_by { |l| l[:baked_good_id].to_i }
         baked_goods = BakedGood.where(id: wanted.keys).index_by(&:id)
 
         transaction do
@@ -229,7 +235,9 @@ class Order < ApplicationRecord
                     item.update!(quantity: qty)
                 else
                     bg = baked_goods[id]
-                    order_items.create!(baked_good: bg, name: bg.name, price: bg.price, quantity: qty)
+                    # Top-ups started before quotes were saved have neither, so fall back to today's.
+                    quote = quotes[id]
+                    order_items.create!(baked_good: bg, name: quote[:name] || bg.name, price: quote[:price] || bg.price, quantity: qty)
                 end
             end
 
@@ -241,7 +249,8 @@ class Order < ApplicationRecord
     end
 
     # Checks and merges requested lines (a quantity of 0 removes the item).
-    # Returns [normalized lines, new items subtotal in dollars].
+    # Returns [normalized lines with a name and price quote, new items subtotal in dollars].
+    # The quote is the server's own: any name or price in `lines` is ignored.
     def prepare_items(lines)
         wanted = Hash.new(0)
         Array(lines).each do |line|
@@ -266,9 +275,17 @@ class Order < ApplicationRecord
             raise ActiveRecord::RecordInvalid, self
         end
 
-        existing_prices = order_items.to_h { |i| [i.baked_good_id, i.price] }
-        subtotal = wanted.sum { |id, qty| (existing_prices[id] || baked_goods[id].price) * qty }
-        [wanted.map { |id, qty| { baked_good_id: id, quantity: qty } }, subtotal]
+        existing = order_items.index_by(&:baked_good_id)
+        normalized = wanted.map do |id, qty|
+            source = existing[id] || baked_goods[id]
+            { baked_good_id: id, quantity: qty, name: source.name, price: source.price }
+        end
+        [normalized, normalized.sum { |l| l[:price] * l[:quantity] }]
+    end
+
+    # `seen` is the items subtotal the customer's page showed.
+    def self.check_seen_subtotal!(actual, seen)
+        raise PricesChanged if seen.present? && seen.to_i != actual
     end
 
     private

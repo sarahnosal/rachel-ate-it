@@ -63,6 +63,21 @@ RSpec.describe "Adding baked goods", type: :request do
     expect(BakedGood.count).to eq(0)
   end
 
+  it "shows an uploaded photo in the cart and on reviews" do
+    login(admin)
+    post "/baked_goods", params: { name: "Pie", price: "12", description: "Flaky", photo: photo }
+    created = JSON.parse(response.body)
+
+    login(customer)
+    post "/cart_items", params: { baked_good_id: created["id"] }
+    expect(JSON.parse(response.body)["image"]).to eq(created["image"])
+    get "/cart_items"
+    expect(JSON.parse(response.body).first["image"]).to eq(created["image"])
+
+    post "/reviews", params: { review: { baked_good_id: created["id"], user_id: customer.id, score: 5, comment: "Yum" } }
+    expect(JSON.parse(response.body)["image"]).to eq(created["image"])
+  end
+
   it "still serves the bundled picture path for original items" do
     bg = BakedGood.create!(name: "Cookie", price: 5, description: "Chewy", image: "/image/Cookie.jpeg")
     login(customer)

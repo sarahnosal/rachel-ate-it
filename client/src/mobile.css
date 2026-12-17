@@ -69,6 +69,10 @@
         padding: 0px;
         float: none;
     }
+    /* Same size as once loaded. Holds the space until then, so the menu doesn't shift. */
+    .foodImage {
+        width: 100px;
+    }
     .bakedgoods-list, .blogs-list{
         padding-top: 0px;
         margin-top: 0px;
@@ -188,13 +192,6 @@
         display: inline-block;
     }
     .form-buttons, .comment-buttons {
-        left: 65px;
-    }
-    .update-buttons {
-        left: 52px;
-    }
-    .update-comment-buttons {
-        position: absolute;
         left: 65px;
     }
 }

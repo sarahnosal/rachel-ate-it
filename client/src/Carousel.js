@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 
 // Width of each hover zone, as a fraction of the carousel width (with a minimum in px)
 const HOVER_EDGE_FRACTION = 0.15
@@ -7,33 +8,30 @@ const HOVER_EDGE_MIN_PX = 80
 const HOVER_MAX_SPEED = 0.75
 // Slowest glide (at the inner rim of a zone), as a fraction of HOVER_MAX_SPEED
 const HOVER_MIN_SPEED_RATIO = 0.35
+// How long an arrow, swipe or focus step takes, in seconds
+const STEP_SECONDS = 0.25
 // Tolerance for treating a fractional index as a whole slide
 const EPSILON = 1e-6
 
-function Carousel({images, show, infiniteLoop}) {
+function Carousel({items, basePath, show, infiniteLoop}) {
     const [currentIndex, setCurrentIndex] = useState(infiniteLoop ? show : 0)
-    const [length, setLength] = useState(images.length)
+    const [length, setLength] = useState(items.length)
 
     const [touchPosition, setTouchPosition] = useState(null)
 
-    const [isRepeating, setIsRepeating] = useState(infiniteLoop && images.length > show)
-    const [transitionEnabled, setTransitionEnabled] = useState(true)
+    const [isRepeating, setIsRepeating] = useState(infiniteLoop && items.length > show)
+    const [stepping, setStepping] = useState(false)
+    // What's left of the current step, in slides and seconds
+    const stepRef = useRef({ distance: 0, time: 0 })
     const speedRef = useRef(0)
     const [hovering, setHovering] = useState(false)
+    const pressedRef = useRef(false)
+    const swipedRef = useRef(false)
 
     useEffect(() => {
-        setLength(images.length)
-        setIsRepeating(infiniteLoop && images.length > show)
-    }, [images, infiniteLoop, show])
-
-    useEffect(() => {
-        if (isRepeating && !hovering) {
-            if (currentIndex === show || currentIndex === length) {
-                setTransitionEnabled(true)
-            }
-        }
-    }, [currentIndex, isRepeating, show, length, hovering])
-
+        setLength(items.length)
+        setIsRepeating(infiniteLoop && items.length > show)
+    }, [items, infiniteLoop, show])
 
     const handleTouchStart = (e) => {
         const touchDown = e.touches[0].clientX
@@ -50,6 +48,8 @@ function Carousel({images, show, infiniteLoop}) {
         const currentTouch = e.touches[0].clientX
         const diff = touchDown - currentTouch
     
+        if (Math.abs(diff) > 5) swipedRef.current = true
+
         if (diff > 5) {
             next()
         }
@@ -62,22 +62,27 @@ function Carousel({images, show, infiniteLoop}) {
     }
 
     useEffect(() => {
-        setLength(images.length)
-    }, [images])
+        setLength(items.length)
+    }, [items])
+
+    const slideTo = (position) => {
+        stepRef.current = { distance: position - currentIndex, time: STEP_SECONDS }
+        setStepping(true)
+    }
 
     // currentIndex can be fractional after a hover glide, so arrows/swipes snap
-    // to the next whole slide in the chosen direction.
+    // to the next whole slide in the chosen direction. Repeated presses add up.
     const next = () => {
-        if (isRepeating || currentIndex < (length - show)) {
-            setTransitionEnabled(true)
-            setCurrentIndex(prevState => Math.floor(prevState + EPSILON) + 1)
+        const destination = currentIndex + stepRef.current.distance
+        if (isRepeating || destination < (length - show)) {
+            slideTo(Math.floor(destination + EPSILON) + 1)
         }
     }
-    
+
     const prev = () => {
-        if (isRepeating || currentIndex > 0) {
-            setTransitionEnabled(true)
-            setCurrentIndex(prevState => Math.ceil(prevState - EPSILON) - 1)
+        const destination = currentIndex + stepRef.current.distance
+        if (isRepeating || destination > 0) {
+            slideTo(Math.ceil(destination - EPSILON) - 1)
         }
     }
 
@@ -100,88 +105,137 @@ function Carousel({images, show, infiniteLoop}) {
 
     const handleMouseLeave = () => {
         speedRef.current = 0
+        pressedRef.current = false
         setHovering(false)
     }
 
-    // While the cursor is in a zone, move a fraction of a slide every animation
-    // frame with CSS transitions off, so the strip glides instead of stepping.
-    useEffect(() => {
-        if (!hovering) return
-        setTransitionEnabled(false)
+    // All movement happens here, a fraction of a slide per animation frame. CSS
+    // transitions can't be used: they would animate the wrap as a rewind.
+    // A layout effect, so the frame is cancelled as soon as the carousel unmounts.
+    useLayoutEffect(() => {
+        if (!hovering && !stepping) return
         let frame
         let last = performance.now()
         const tick = (now) => {
-            const dt = Math.min((now - last) / 1000, 0.05) // cap after tab switches
+            const dt = Math.max(0, Math.min((now - last) / 1000, 0.05)) // cap after tab switches
             last = now
-            const delta = speedRef.current * HOVER_MAX_SPEED * dt
-            if (delta !== 0) {
-                setCurrentIndex(pos => {
-                    let p = pos + delta
-                    if (isRepeating) {
-                        // Real slides start at `show`; the clones on either side make
-                        // pos and pos ± length look identical, so wrap silently.
-                        if (p < show) p += length
-                        else if (p >= length + show) p -= length
-                    } else {
-                        p = Math.min(Math.max(p, 0), Math.max(length - show, 0))
+            // Hold still during a press, or the click would miss the moving picture
+            if (!pressedRef.current) {
+                let delta = speedRef.current * HOVER_MAX_SPEED * dt
+                const step = stepRef.current
+                if (step.time > 0) {
+                    const moved = step.distance * Math.min(dt / step.time, 1)
+                    delta += moved
+                    step.distance -= moved
+                    step.time -= dt
+                    if (step.time <= 0) {
+                        step.distance = 0
+                        setStepping(false)
                     }
-                    return p
-                })
+                }
+                if (delta !== 0) {
+                    setCurrentIndex(pos => {
+                        const p = pos + delta
+                        // Real slides start at `show`; the clones on either side make
+                        // pos and pos ± length look identical, so wrap silently. EPSILON keeps
+                        // a rounding error at `show` from landing on the far clone instead.
+                        if (isRepeating) return (((p - show + EPSILON) % length) + length) % length + show - EPSILON
+                        return Math.min(Math.max(p, 0), Math.max(length - show, 0))
+                    })
+                }
             }
             frame = requestAnimationFrame(tick)
         }
         frame = requestAnimationFrame(tick)
         return () => cancelAnimationFrame(frame)
-    }, [hovering, isRepeating, length, show])
+    }, [hovering, stepping, isRepeating, length, show])
 
-    const handleTransitionEnd = () => {
-        if (isRepeating) {
-            if (currentIndex <= 0) {
-                setTransitionEnabled(false)
-                setCurrentIndex(currentIndex + length)
-            } else if (currentIndex >= length + show) {
-                setTransitionEnabled(false)
-                setCurrentIndex(currentIndex - length)
-            }
+    const handlePointerDown = (e) => {
+        swipedRef.current = false
+        pressedRef.current = e.pointerType === 'mouse' && e.button === 0
+    }
+
+    const handlePointerUp = () => {
+        pressedRef.current = false
+    }
+
+    // A short swipe can still end in a click, which shouldn't open the item
+    const handleClickCapture = (e) => {
+        if (swipedRef.current) e.preventDefault()
+        swipedRef.current = false
+    }
+
+    // Runs after the Link has navigated, so this scrolls the item page, not the home page.
+    // Without it the new page stays scrolled and the sticky header covers its title.
+    const handleClick = () => {
+        if (window.location.pathname.startsWith(`${basePath}/`)) window.scrollTo(0, 0)
+    }
+
+    // Tabbing can reach slides that are out of view, so slide those into view
+    const handleFocus = (index) => {
+        const position = isRepeating ? index + show : index
+        const destination = currentIndex + stepRef.current.distance
+        if (position <= destination - 1 + EPSILON || position >= destination + show - EPSILON) {
+            slideTo(Math.min(position, length + (isRepeating ? show : 0) - show))
         }
+    }
+
+    // The browser scrolls to focused links, which would offset the translateX positioning
+    const handleScroll = (e) => {
+        e.currentTarget.scrollLeft = 0
+    }
+
+    // Pass an index for real slides. The looping clones have none and are skipped when tabbing.
+    const renderSlide = (item, key, index) => {
+        const isClone = index === undefined
+        return (
+            <Link
+                key={key}
+                to={`${basePath}/${item.id}`}
+                className='carousel-slide'
+                tabIndex={isClone ? -1 : undefined}
+                onFocus={isClone ? undefined : () => handleFocus(index)}
+                draggable={false}>
+                <img src={item.image} alt={item.name} draggable={false}/>
+            </Link>
+        )
     }
 
     const renderExtraPrev = () => {
         let output = []
         for (let index = 0; index < show; index++) {
-            output.push(images[length - 1 - index])
+            output.push(items[length - 1 - index])
         }
         output.reverse()
-        return output.map((out) => <img src={out} alt={out} key={out.id}/>)
+        return output.map((out) => renderSlide(out, `prev-${out.id}`))
     }
 
     const renderExtraNext = () => {
         let output = []
         for ( let index = 0; index < show; index++) {
-            output.push(images[index])
+            output.push(items[index])
         }
-        return output.map((out) => <img src={out} alt={out} key={out.id}/>)
+        return output.map((out) => renderSlide(out, `next-${out.id}`))
     }
 
     return (
         <div className="carousel-container">
-            <div className="carousel-wrapper" onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave}>
+            <div className="carousel-wrapper" onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave} onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
                 {
                 (isRepeating || currentIndex > 0) &&
                 <button onClick={prev} className="left-arrow">
                     &lt;
                 </button>
                 }
-                <div className="carousel-content-wrapper" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
+                <div className="carousel-content-wrapper" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onClickCapture={handleClickCapture} onClick={handleClick} onScroll={handleScroll}>
                     <div 
                         className={`carousel-content show-${show}`}
-                        style={{ padding: 8, transform: `translateX(-${currentIndex * (100 / show)}%)`, transition: !transitionEnabled ? 'none' : undefined }}
-                        onTransitionEnd={() => handleTransitionEnd()}>
+                        style={{ transform: `translateX(-${currentIndex * (100 / show)}%)` }}>
                         {
                             (length > show && isRepeating) &&
                             renderExtraPrev()
                         }
-                        {images.map((image) => <img style={{paddingLeft: 8}} src={image} alt='test' key={image.id}/>)}
+                        {items.map((item, index) => renderSlide(item, item.id, index))}
                         {
                             (length > show && isRepeating) &&
                             renderExtraNext()

@@ -2,12 +2,14 @@ class User < ApplicationRecord
 
     has_secure_password
 
-    has_many :reviews
+    has_many :reviews, -> { newest_first }
     has_many :baked_goods, through: :reviews
     accepts_nested_attributes_for :baked_goods, allow_destroy: true
 
-    has_many :comments
+    has_many :comments, -> { newest_first }
     has_many :blogs, through: :comments
+
+    has_many :replies
 
     has_many :cart_items, dependent: :destroy
     has_many :orders, dependent: :destroy

@@ -12,21 +12,12 @@ import Cart from './Cart'
 import Checkout from './Checkout'
 import CheckoutComplete from './CheckoutComplete'
 import AddBakedGood from './AddBakedGood'
+import AddBlogPost from './AddBlogPost'
+import EditBakedGood from './EditBakedGood'
 
 function HomePage({user, onCartChange}) {
     const [blogs, setBlogs] = useState([])
     const [bakedGoods, setBakedGoods] = useState([])
-    const [allUsers, setAllUsers] = useState([])
-
-
-    
-    useEffect(() => {
-        fetch('/users')
-        .then(r => r.json())
-        .then(data =>
-            setAllUsers(data))
-    },[])
-
 
     useEffect(() => {
         fetch('/blogs')
@@ -43,8 +34,6 @@ function HomePage({user, onCartChange}) {
             setBakedGoods(data)
         })
     },[])
-    let blogImages = blogs.map(blog => blog.image)
-    let bakedGoodImages = bakedGoods.map(bakedGood => bakedGood.image)
 
     return (
         <div >
@@ -53,12 +42,12 @@ function HomePage({user, onCartChange}) {
                 <h2 id='food-title'>Rachel Made It!</h2>
                 <div style={{ maxWidth: '100%', marginLeft: 'auto', marginRight: 'auto', marginTop: 10}}>
                     {bakedGoods.length > 0 ?
-                    <Carousel images={bakedGoodImages} key={bakedGoods.id} show={4} infiniteLoop={true}/> : <p>Baked Goods Loading...</p>}                 
+                    <Carousel items={bakedGoods} basePath='/made-it' show={4} infiniteLoop={true}/> : <p>Baked Goods Loading...</p>}
                 </div>
                 <h2 id='blog-title'>Rachel Ate It!</h2>
                 <div style={{ maxWidth: '100%', marginLeft: 'auto', marginRight: 'auto', marginTop: 10}}>
                     {blogs.length > 0 ?
-                    <Carousel images={blogImages} key={blogs.id} show={4} infiniteLoop={true}/> : <p>Blogs Loading....</p>}
+                    <Carousel items={blogs} basePath='/ate-it' show={4} infiniteLoop={true}/> : <p>Blogs Loading....</p>}
                 </div>
 
             </Route>
@@ -70,14 +59,24 @@ function HomePage({user, onCartChange}) {
                     ? <AddBakedGood onAdded={bg => setBakedGoods(goods => [...goods, bg])} />
                     : <Redirect to='/made-it' />}
             </Route>
+            <Route exact path='/made-it/:id(\d+)/edit'>
+                {user.admin
+                    ? <EditBakedGood onUpdated={bg => setBakedGoods(goods => goods.map(g => g.id === bg.id ? bg : g))} />
+                    : <Redirect to='/made-it' />}
+            </Route>
             <Route exact path='/ate-it'>
-                <AteIt blogs={blogs} />
+                <AteIt blogs={blogs} user={user} />
+            </Route>
+            <Route exact path='/ate-it/new'>
+                {user.admin
+                    ? <AddBlogPost onAdded={blog => setBlogs(posts => [...posts, blog])} />
+                    : <Redirect to='/ate-it' />}
             </Route>
             <Route exact path='/about'>
                 <About />
             </Route>
             <Route exact path='/account'>
-                <Account user={user} allUsers={allUsers}/> 
+                <Account user={user}/>
             </Route>
             {user.admin ? (
                 // The admin doesn't shop; send cart and checkout links to the orders list.
@@ -100,7 +99,7 @@ function HomePage({user, onCartChange}) {
             <Route exact path='/made-it/:id(\d+)'>
                     <BakedGoodPage user={user} onCartChange={onCartChange} />
             </Route>
-            <Route exact path='/ate-it/:id'>
+            <Route exact path='/ate-it/:id(\d+)'>
                     <BlogPage user={user}/>
             </Route>
 

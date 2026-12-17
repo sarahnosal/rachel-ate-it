@@ -2,11 +2,16 @@ import React from 'react'
 import Box from '@mui/material/Box';
 import { Link} from 'react-router-dom'
 
-function AteIt({blogs}) {
+function AteIt({blogs, user}) {
 
     return (
         <div className='ate-it'>
-            <h2 id='food-title'>Rachel Ate It</h2>
+            <div className='made-it-header'>
+                <h2 id='food-title'>Rachel Ate It</h2>
+                {user && user.admin && (
+                    <Link to='/ate-it/new' className='cart-checkout add-baked-good-link'>+ Add a new post</Link>
+                )}
+            </div>
             <ul className='blogs-list'>
                 {blogs.map((blog) => (
                    <Box key={blog.id} sx={{display: 'inline-flex', alignItems: 'center', padding: '20px'}} className='blogItem'>

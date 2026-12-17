@@ -10,6 +10,6 @@ class CartItemSerializer < ActiveModel::Serializer
   end
 
   def image
-    object.baked_good.image
+    object.baked_good.image_url
   end
 end

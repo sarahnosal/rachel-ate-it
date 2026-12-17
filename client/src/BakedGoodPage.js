@@ -1,5 +1,5 @@
 import React, {useState, useEffect} from 'react'
-import {useParams} from 'react-router-dom'
+import {Link, useParams} from 'react-router-dom'
 import Box from '@mui/material/Box';
 import Modal from './Modal'
 import Review from './Review'
@@ -124,7 +124,9 @@ function BakedGoodPage({user, onCartChange}){
                     <img id='bg-image' src={bakedGood.image} alt={bakedGood.name} />
                     <div>
                         <span id='bg-price'>Price: ${bakedGood.price}</span>&nbsp;&nbsp;&nbsp;
-                        {user && user.admin ? null : cartItem ? (
+                        {user && user.admin ? (
+                            <Link to={`/made-it/${params.id}/edit`} className='cart-checkout add-baked-good-link edit-listing-link'>Edit listing</Link>
+                        ) : cartItem ? (
                             <span className='cart-stepper' role='group' aria-label={`${bakedGood.name} in your cart`}>
                                 <button onClick={() => changeCartQuantity(cartItem.quantity - 1)} disabled={cartBusy}
                                     aria-label={cartItem.quantity === 1 ? 'Remove from cart' : 'Remove one'}>−</button>
@@ -153,8 +155,9 @@ function BakedGoodPage({user, onCartChange}){
                             Reviews: 
                             {
                                 reviews.map((review) => (
-                                    <Review  
-                                            review={review} errors={errors}
+                                    <Review
+                                            key={review.id}
+                                            review={review}
                                             setReviews={setReviews} 
                                             user={user}
                                             comment={comment} setComment={setComment}

@@ -11,6 +11,11 @@ class ApplicationController < ActionController::API
     render json: { errors: invalid.record.errors.full_messages }, status: :unprocessable_entity
   end
 
+  # The same answer for "doesn't exist" and "isn't yours".
+  def render_not_found
+    render json: { errors: ["Not found"] }, status: :not_found
+  end
+
   def current_user
     @current_user = User.find_by(id: session[:user_id])
   end

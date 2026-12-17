@@ -1,6 +1,11 @@
 Rails.application.routes.draw do
-  resources :comments
-  resources :reviews
+  resources :comments do
+    resources :replies, only: [:create]
+  end
+  resources :reviews do
+    resources :replies, only: [:create]
+  end
+  resources :replies, only: [:update, :destroy]
   resources :cart_items, only: [:index, :create, :update, :destroy]
   resources :orders, only: [:index, :create, :update] do
     get :confirm_payment, on: :collection
@@ -8,13 +13,14 @@ Rails.application.routes.draw do
     patch :items, on: :member, action: :update_items
     patch :address, on: :member, action: :update_address
   end
-  resources :users, only: [:index, :create, :destroy]
+  resources :users, only: [:create]
   resources :baked_goods do
     resources :reviews
     get :photo, on: :member
   end
   resources :blogs do
     resources :comments
+    get :photo, on: :member
   end
   
   namespace :admin do

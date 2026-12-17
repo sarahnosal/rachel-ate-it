@@ -1,8 +1,8 @@
 class CommentsController < ApplicationController
-    skip_before_action :authorize, only: [:index, :show]    
+    rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
 
     def index
-        comments = Comment.all
+        comments = Comment.newest_first.includes(replies: :user)
         render json: comments
     end
 
@@ -12,7 +12,7 @@ class CommentsController < ApplicationController
     end
 
     def create
-        comment =  @current_user.comments.create!(comment_params)
+        comment =  @current_user.comments.create!(create_params)
         render json: comment, status: :created 
     end
 
@@ -23,14 +23,20 @@ class CommentsController < ApplicationController
     end
 
     def update
-        comment = Comment.find_by(id: params[:id])
-        comment.update!(comment_params)
+        comment = @current_user.comments.find(params[:id])
+        comment.update!(update_params)
         render json: comment
     end
 
     private
 
-    def comment_params
-        params.require(:comment).permit(:bcomment, :user_id, :blog_id)
+    # Never :user_id. The author is always the logged-in user.
+    def create_params
+        params.require(:comment).permit(:bcomment, :blog_id)
+    end
+
+    # Editing changes the content only, not what it's about.
+    def update_params
+        params.require(:comment).permit(:bcomment)
     end
 end
