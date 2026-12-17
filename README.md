@@ -3,13 +3,12 @@
 ## Description
 
 This project is scaffolded so that you can build a React frontend and Rails
-backend together, and easily deploy them to Heroku.
+backend together, and deploy them together on Render (see Deploying below).
 
 ## Requirements
 
-- Ruby 2.7.4
-- NodeJS (v16), and npm
-- Heroku CLI
+- Ruby 3.3.14
+- NodeJS (v24), and npm
 - Postgresql
 
 See Environment Setup below for instructions on installing these tools if you
@@ -86,15 +85,11 @@ Verify which version of Ruby you're running by entering this in the terminal:
 ruby -v
 ```
 
-Make sure that the Ruby version you're running is listed in the [supported
-runtimes][] by Heroku. At the time of writing, supported versions are 2.6.8,
-2.7.4, or 3.0.2. Our recommendation is 2.7.4, but make sure to check the site
-for the latest supported versions.
-
-If it's not, you can use `rvm` to install a newer version of Ruby:
+This project uses Ruby 3.3.14 (see `.ruby-version`). If you're running a
+different version, you can use `rvm` to install it:
 
 ```sh
-rvm install 2.7.4 --default
+rvm install 3.3.14 --default
 ```
 
 You should also install the latest versions of `bundler` and `rails`:
@@ -103,8 +98,6 @@ You should also install the latest versions of `bundler` and `rails`:
 gem install bundler
 gem install rails
 ```
-
-[supported runtimes]: https://devcenter.heroku.com/articles/ruby-support#supported-runtimes
 
 ### Install NodeJS
 
@@ -129,44 +122,9 @@ You can also update your npm version with:
 npm i -g npm
 ```
 
-### Sign Up for a [Heroku Account][heroku signup]
-
-You can sign up at for a free account at
-[https://signup.heroku.com/devcenter][heroku signup].
-
-### Download the [Heroku CLI][heroku cli] Application
-
-Download the Heroku CLI. For OSX users, you can use Homebrew:
-
-```sh
-brew tap heroku/brew && brew install heroku
-```
-
-For WSL users, run this command in the Ubuntu terminal:
-
-```sh
-curl https://cli-assets.heroku.com/install.sh | sh
-```
-
-If you run into issues installing, check out the [Heroku CLI][heroku cli]
-downloads page for more options.
-
-After downloading, you can login via the CLI in the terminal:
-
-```sh
-heroku login
-```
-
-This will open a browser window to log you into your Heroku account. After
-logging in, close the browser window and return to the terminal. You can run
-`heroku whoami` in the terminal to verify that you have logged in successfully.
-
-[heroku signup]: https://signup.heroku.com/devcenter
-[heroku cli]: https://devcenter.heroku.com/articles/heroku-cli#download-and-install
-
 ### Install Postgresql
 
-Heroku requires that you use PostgreSQL for your database instead of SQLite.
+This app uses PostgreSQL for its database instead of SQLite.
 PostgreSQL (or just Postgres for short) is an advanced database management
 system with more features than SQLite. If you don't already have it installed,
 you'll need to set it up.
@@ -258,22 +216,8 @@ troubleshoot:
   account. Check [this video](https://www.youtube.com/watch?v=bQC5izDzOgE) for
   one possible fix.
 
-- If your app failed to deploy at the build stage, make sure your local
-  environment is set up correctly by following the steps at the beginning of
-  this lesson. Check that you have the latest versions of Ruby and Bundler, and
-  ensure that Postgresql was installed successfully.
-
-- If you deployed successfully, but you ran into issues when you visited the
-  site, make sure you migrated and seeded the database. Also, make sure that
-  your application works locally and try to debug any issues on your local
-  machine before re-deploying. You can also check the logs on the server by
-  running `heroku logs`.
-
-For additional support, check out these guides on Heroku:
-
-- [Deploying a Rails 6 App to Heroku][heroku rails deploying guide]
-- [Rails Troubleshooting on Heroku][troubleshooting guide on heroku]
+- If a deploy fails or the live site misbehaves, check the service's **Logs**
+  in the Render dashboard, and make sure the app works locally first. See the
+  Troubleshooting section of [docs/DEPLOYING.md](docs/DEPLOYING.md) for more.
 
 [postgres downloads page]: https://postgresapp.com/downloads.html
-[heroku rails deploying guide]: https://devcenter.heroku.com/articles/getting-started-with-rails6
-[troubleshooting guide on heroku]: https://devcenter.heroku.com/articles/getting-started-with-rails6#troubleshooting

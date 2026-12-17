@@ -139,18 +139,3 @@ DATABASE_URL='paste-external-url-here' RAILS_ENV=production SECRET_KEY_BASE=unus
 
 (`SECRET_KEY_BASE=unused` only lets Rails start in production mode on your Mac;
 this command never touches login cookies, so the real key isn't needed.)
-
-## Heroku
-
-The old Heroku app is no longer used. If you want to remove it entirely:
-
-```bash
-heroku apps:destroy rachelateit
-```
-
-```bash
-git remote remove heroku
-```
-
-The `Procfile` and the `heroku-postbuild` script in the root `package.json` are
-only used by Heroku, so they can be deleted after that.

@@ -79,7 +79,7 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
-# Render and Heroku both provide the connection as DATABASE_URL.
+# Render provides the connection as DATABASE_URL.
 production:
   <<: *default
   url: <%= ENV['DATABASE_URL'] %>
