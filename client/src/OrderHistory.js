@@ -242,7 +242,9 @@ function OrderHistory() {
         fetch(`/orders/confirm_payment?session_id=${encodeURIComponent(sessionId)}`)
         .then(r => r.json().then(data => ({ ok: r.ok, data })))
         .then(({ ok, data }) => {
-            if (ok && data.payment_status === 'succeeded') {
+            if (ok && data.refunded) {
+                setNotice(`Your order couldn't be changed, so ${money(data.amount_cents / 100)} is on its way back to your card.`)
+            } else if (ok && data.payment_status === 'succeeded') {
                 setNotice(`Thanks! You paid ${money(data.amount_cents / 100)} and your changes to order #${data.order.id} are saved.`)
             } else if (ok && data.payment_status === 'pending') {
                 setNotice("Your payment is still processing. Your order will update once it goes through.")

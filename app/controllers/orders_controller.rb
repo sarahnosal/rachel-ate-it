@@ -34,6 +34,7 @@ class OrdersController < ApplicationController
         end
         payment.reload
         render json: { payment_status: payment.status, kind: payment.kind, amount_cents: payment.amount_cents,
+                       refunded: payment.refunded_cents >= payment.amount_cents,
                        order: serialize(payment.order.reload) }
     end
 

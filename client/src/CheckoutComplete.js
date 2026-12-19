@@ -22,7 +22,11 @@ function CheckoutComplete({ onCartChange }) {
             .then(({ ok, data }) => {
                 if (cancelled) return
                 if (!ok) throw new Error((data.errors || [])[0] || "We couldn't check your payment.")
-                if (data.payment_status === 'succeeded') {
+                if (data.refunded) {
+                    sessionStorage.removeItem('checkoutForm')
+                    setState({ status: 'error', message: "That payment was refunded to your card. Check Your Orders to see what's been placed." })
+                    onCartChange()
+                } else if (data.payment_status === 'succeeded') {
                     sessionStorage.removeItem('checkoutForm')
                     setState({ status: 'paid', order: data.order })
                     onCartChange()

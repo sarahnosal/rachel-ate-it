@@ -45,6 +45,7 @@ module StripePayments
 
     # Records a finished Checkout Session. Safe to call more than once (the
     # webhook and the customer's return can both arrive); only the first counts.
+    # Money for a checkout that's since been replaced or closed is refunded.
     # Returns the Payment.
     def complete!(session)
         payment = Payment.find_by(stripe_checkout_session_id: session.id)
@@ -52,9 +53,13 @@ module StripePayments
 
         # (`next` rather than `return` inside transactions: returning out of one is deprecated in Rails 6.1.)
         Payment.transaction do
+            # One at a time per customer, so two checkouts paid at once can't both be placed.
+            payment.order.user.lock!
             payment.lock!
-            next if payment.status != "pending"
+            # An "expired" payment still counts: the customer can pay just before we expire it.
+            next if payment.status == "succeeded"
             next unless session.payment_status == "paid"
+            replaced = payment.status == "expired"
 
             payment.update!(status: "succeeded", stripe_payment_intent_id: session.payment_intent)
             order = payment.order
@@ -62,12 +67,17 @@ module StripePayments
 
             case payment.kind
             when "order"
-                order.mark_paid!
+                if order.status == "awaiting_payment"
+                    order.mark_paid!
+                else
+                    # e.g. a second tab's checkout, paid after the first one.
+                    refund_cents!(order, payment.amount_cents, only: payment)
+                end
             when "difference"
-                if order.changeable?
+                if order.changeable? && !replaced
                     order.apply_items!(payment.pending_items.map(&:symbolize_keys))
                 else
-                    # The order moved on (e.g. marked ready) before the payment came in.
+                    # The order changed or moved on (e.g. marked ready) before the payment came in.
                     refund_cents!(order, payment.amount_cents, only: payment)
                 end
             end
@@ -115,10 +125,29 @@ module StripePayments
             begin
                 Stripe::Checkout::Session.expire(payment.stripe_checkout_session_id)
             rescue Stripe::InvalidRequestError
-                # Already expired or completed on Stripe's side.
+                # Already expired or completed on Stripe's side. If it was paid,
+                # complete! still records it and refunds it.
             end
-            payment.update!(status: "expired")
+            # Only if still pending, so a payment recorded just now isn't overwritten.
+            Payment.pending.where(id: payment.id).update_all(status: "expired", updated_at: Time.current)
         end
+    end
+
+    # Closes an unpaid order's checkout so it can't be paid for. If the customer
+    # has already paid, records that instead and the order is placed.
+    def abandon_checkout!(order)
+        order.payments.pending.where.not(stripe_checkout_session_id: nil).find_each do |payment|
+            begin
+                Stripe::Checkout::Session.expire(payment.stripe_checkout_session_id)
+            rescue Stripe::InvalidRequestError
+                session = Stripe::Checkout::Session.retrieve(payment.stripe_checkout_session_id)
+                complete!(session) if session.status == "complete"
+            end
+        end
+        order.reload
+        return unless order.status == "awaiting_payment"
+        order.payments.pending.update_all(status: "expired", updated_at: Time.current)
+        order.update!(status: "expired")
     end
 
     def start_checkout!(order:, kind:, amount_cents:, line_items:, success_url:, cancel_url:, pending_items: nil)

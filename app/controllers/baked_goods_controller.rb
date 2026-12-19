@@ -40,6 +40,10 @@ class BakedGoodsController < ApplicationController
     # Rachel takes back a custom order the customer hasn't bought yet: it leaves their cart.
     def withdraw
         item = BakedGood.where.not(custom_for_id: nil).find(params[:id])
+        # Close any checkout that's waiting for payment with this item in it.
+        Order.where(status: "awaiting_payment", id: item.order_items.select(:order_id)).each do |order|
+            StripePayments.abandon_checkout!(order)
+        end
         if item.ordered?
             return render json: { errors: ["This custom order has already been ordered. Cancel the order instead."] }, status: :unprocessable_entity
         end
@@ -48,6 +52,9 @@ class BakedGoodsController < ApplicationController
             item.cart_items.destroy_all
         end
         head :no_content
+    rescue Stripe::StripeError => e
+        Rails.logger.error("[payments] #{e.class}: #{e.message}")
+        render json: { errors: ["We couldn't reach our payment provider. Please try again."] }, status: :bad_gateway
     end
 
     # GET /baked_goods/:id/photo: an uploaded photo's bytes. The URL changes whenever

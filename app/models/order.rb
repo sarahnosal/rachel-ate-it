@@ -15,6 +15,8 @@ class Order < ApplicationRecord
 
     # Orders the customer sees: placed and paid (or placed before payments existed).
     scope :visible, -> { where.not(status: %w[awaiting_payment expired]) }
+    # Placed and not called off.
+    scope :active, -> { visible.where.not(status: "cancelled") }
 
     # The latest checkout each customer started but never paid for, newest first.
     # Skipped when the customer placed a paid order afterwards.
@@ -22,7 +24,10 @@ class Order < ApplicationRecord
         unpaid = where(status: %w[awaiting_payment expired]).includes(:user, :order_items).order(created_at: :desc)
         latest_per_user = unpaid.to_a.uniq(&:user_id)
         last_paid_at = visible.where(user_id: latest_per_user.map(&:user_id)).group(:user_id).maximum(:created_at)
-        latest_per_user.reject { |o| last_paid_at[o.user_id] && last_paid_at[o.user_id] > o.created_at }
+        latest_per_user.reject do |o|
+            # paid_by_card?: a duplicate checkout that was paid and then refunded.
+            (last_paid_at[o.user_id] && last_paid_at[o.user_id] > o.created_at) || o.paid_by_card?
+        end
     end
 
     # The customer was shown a different total, e.g. because the admin has since changed a price.
@@ -68,8 +73,8 @@ class Order < ApplicationRecord
     # cancelled or marked picked up after their pickup date has passed.
     validate :pickup_date_not_in_past, if: :will_save_change_to_pickup_date?
 
-    # Builds an unpaid order from the user's cart. The cart is emptied once the
-    # order is paid for (see mark_paid!), so backing out of payment keeps it.
+    # Builds an unpaid order from the user's cart. What was ordered leaves the cart
+    # once it's paid for (see mark_paid!), so backing out of payment keeps it.
     def self.place_from_cart!(user, attrs, expected_subtotal: nil)
         cart = user.cart_items.includes(:baked_good).to_a
         order = user.orders.new(attrs)
@@ -106,7 +111,7 @@ class Order < ApplicationRecord
         return unless status == "awaiting_payment"
         transaction do
             update!(status: "pending")
-            user.cart_items.destroy_all
+            remove_from_cart!
             # Any other unpaid checkout for this cart is now stale.
             user.orders.where(status: "awaiting_payment").where.not(id: id).find_each do |other|
                 StripePayments.expire_pending_sessions!(other)
@@ -237,6 +242,8 @@ class Order < ApplicationRecord
         else
             transaction do
                 apply_items!(normalized)
+                # An unpaid top-up was priced for the order as it was.
+                StripePayments.expire_pending_sessions!(self, kind: "difference")
                 StripePayments.refund_cents!(self, -diff) if diff.negative?
             end
             { saved: self, refunded_cents: -diff }
@@ -333,6 +340,15 @@ class Order < ApplicationRecord
     end
 
     private
+
+    # Takes what was paid for out of the cart. Anything added while paying stays.
+    def remove_from_cart!
+        ordered = order_items.to_h { |i| [i.baked_good_id, i.quantity] }
+        user.cart_items.where(baked_good_id: ordered.keys).each do |item|
+            left = item.quantity - ordered[item.baked_good_id]
+            left.positive? ? item.update!(quantity: left) : item.destroy!
+        end
+    end
 
     def phone_needs_check?
         new_record? || will_save_change_to_phone?

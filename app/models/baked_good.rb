@@ -75,9 +75,9 @@ class BakedGood < ApplicationRecord
         withdrawn_at.present?
     end
 
-    # True once it's on an order the customer placed and paid for.
+    # True once it's on an order the customer placed, unless that order was cancelled.
     def ordered?
-        order_items.joins(:order).merge(Order.visible).exists?
+        order_items.joins(:order).merge(Order.active).exists?
     end
 
     # Who can see it: menu items are public; custom ones are for their customer and Rachel.
@@ -98,13 +98,13 @@ class BakedGood < ApplicationRecord
     # Where the customer sees it: the cart for now, and the order once it's placed.
     def custom_status_for(user)
         return "withdrawn" if withdrawn?
-        order_item = order_items.joins(:order).merge(Order.visible).first
+        order_item = order_items.joins(:order).merge(Order.active).first
         return "ordered" if order_item
         user.cart_items.exists?(baked_good_id: id) ? "in_cart" : "not_in_cart"
     end
 
     def ordered_order_id
-        order_items.joins(:order).merge(Order.visible).pick(:order_id)
+        order_items.joins(:order).merge(Order.active).pick(:order_id)
     end
 
     private
