@@ -1,6 +1,11 @@
 # An order plus the account that placed it, for the admin orders list.
 class AdminOrderSerializer < OrderSerializer
-  attributes :username, :status_options
+  attributes :username, :status_options, :new_order
+
+  # Placed since Rachel last looked at the list.
+  def new_order
+    object.unseen_by_admin
+  end
 
   def username
     object.user&.username

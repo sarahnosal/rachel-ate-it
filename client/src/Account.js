@@ -7,12 +7,12 @@ import AdminOrders from './AdminOrders'
 import AdminCheckouts from './AdminCheckouts'
 
 // The shop admin sees every placed order instead of their own. Everyone sees their own reviews and comments.
-function Account({user}){
+function Account({user, newOrders, onOrdersSeen, orderUpdated, onOrderUpdatesSeen}){
     if (user.admin) {
         return (
             <div>
                 <h2 className='user-name'>Hello {user.name}! Here are all the orders placed so far.</h2>
-                <AdminOrders />
+                <AdminOrders newCount={newOrders} onSeen={onOrdersSeen} />
                 <AdminCheckouts />
                 <YourPosts user={user} />
             </div>
@@ -21,7 +21,7 @@ function Account({user}){
     return (
         <div>
             <h2 className='user-name'>Hello {user.name}! Take a look at your account below! </h2>
-            <OrderHistory />
+            <OrderHistory hasUpdates={orderUpdated} onSeen={onOrderUpdatesSeen} />
             <YourPosts user={user} />
         </div>
     )

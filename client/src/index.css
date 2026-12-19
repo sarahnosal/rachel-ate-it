@@ -88,19 +88,17 @@ body {
   margin-bottom: 0;
   height: 60px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  /* The links start where they always have (15vw in), with the search box at the
-     other end, closing in on narrower screens so both still fit. */
-  padding: 0 clamp(10px, calc((100vw - 880px) / 2), 15vw);
+  gap: clamp(10px, calc(8vw - 67px), 25px);
+  /* The links start in line with the title. */
+  padding: 0 20px 0 40px;
   font-size: 1.2rem;
 }
 
 .nav-menu {
   display: grid;
-  grid-template-columns: repeat(5, auto);
-  grid-gap: 25px;
+  grid-auto-flow: column;
+  grid-gap: clamp(10px, calc(8vw - 67px), 25px);
   list-style: none;
   text-align: center;
   width: auto;
@@ -114,6 +112,7 @@ body {
   text-decoration: none;
   padding: 10px;
   background-color: #DD798C;
+  white-space: nowrap;
 }
 .nav-links:hover {
   background-color: #F3DFE3;
@@ -319,6 +318,13 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Stop indenting after a few levels, so deep threads stay readable on phones. */
+.reply-thread .reply-thread .reply-thread .reply-thread {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: none;
+}
+
 .reply-error {
   margin: 6px 0 0;
   font-weight: bold;
@@ -403,6 +409,18 @@ body {
   height: 35px;
   margin-left: 25px;
 }
+/* A listing's name with its Add to Cart button beside it, wrapping under long names. */
+.food-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.food-title-row .foodName {
+  height: auto;
+}
+
 .foodDescription, .blogDescription, .blogRestaurant, .foodPrice{
   font-family: 'Cormorant SC', serif;
   font-size: 20px;
@@ -1786,6 +1804,123 @@ a.cart-checkout {
   font-weight: bold;
   line-height: 18px;
   text-align: center;
+}
+
+/* The new-order count on the Account link uses the envelope's badge. */
+.account-link {
+  position: relative;
+}
+
+.account-link .messages-icon-count {
+  top: -8px;
+  right: -8px;
+}
+
+/* The name menu in the header (AccountMenu.js). */
+.account-menu {
+  position: relative;
+  margin-left: 16px;
+  font-family: 'Cormorant SC', serif;
+  font-size: 19px;
+}
+
+.account-menu-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  border: none;
+  border-radius: 24px;
+  background: #F3DFE3;
+  color: #1D6947;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.account-menu-toggle:hover {
+  background: #fbeef0;
+}
+
+.account-avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1D6947;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+}
+
+/* On the green circle, the green badge and dot need a light ring. */
+.account-avatar .messages-icon-count {
+  top: -8px;
+  right: -8px;
+  border: 2px solid #F3DFE3;
+  line-height: 14px;
+}
+
+.account-avatar .account-dot {
+  border: 2px solid #F3DFE3;
+}
+
+.account-menu-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 100%;
+  padding: 6px 0;
+  background: #fff;
+  border: 1px solid #DD798C;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.account-menu-list a {
+  display: block;
+  padding: 8px 18px;
+  color: #1D6947;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.account-menu-list a:hover {
+  background: #F3DFE3;
+}
+
+/* With the name menu in the corner, there's no button to leave room for. */
+#welcome.signed-in {
+  right: 25px;
+  top: 30px;
+}
+
+/* Wider screens log out from the name menu; phones use the button in the hamburger menu. */
+@media only screen and (min-width: 901px) {
+  #nav-links-button.menu-logout {
+    display: none;
+  }
+}
+
+/* A customer's order changed status. */
+.account-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #1D6947;
 }
 
 /* Phones only; wider screens have the envelope in the header. */

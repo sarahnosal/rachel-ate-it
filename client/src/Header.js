@@ -3,9 +3,10 @@ import { Link, useLocation } from 'react-router-dom'
 import Button from '@mui/material/Button';
 import { useRequireLogin } from './LoginPrompt'
 import SearchBox from './SearchBox'
+import AccountMenu from './AccountMenu'
 
 
-function Header({setUser, user, cartCount, unreadMessages}) {
+function Header({setUser, user, cartCount, unreadMessages, newOrders = 0, orderUpdated = false}) {
     const requireLogin = useRequireLogin()
 
     // The hamburger menu, on screens 900px and narrower (see mobile.css). Wider screens always show it.
@@ -37,6 +38,11 @@ function Header({setUser, user, cartCount, unreadMessages}) {
         if (e.target.closest('a')) window.scrollTo(0, 0)
     }
 
+    const ordersText = `${newOrders} new ${newOrders === 1 ? 'order' : 'orders'}`
+    const accountNews = newOrders > 0 ? ordersText : orderUpdated ? 'order status updated' : ''
+    // What the closed hamburger menu is holding.
+    const waiting = [unreadMessages > 0 && `${unreadMessages} unread messages`, accountNews].filter(Boolean)
+
     function handleClick() {
         // Clear the user straight away, so the page change this click causes
         // doesn't start logged-in requests (like the unread-message check).
@@ -50,17 +56,16 @@ function Header({setUser, user, cartCount, unreadMessages}) {
         <div className='header'>
             <button type='button' className='menu-toggle' ref={toggleRef} onClick={() => setMenuOpen(open => !open)}
                 aria-expanded={menuOpen} aria-controls='site-menu'
-                aria-label={unreadMessages > 0 ? `Menu (${unreadMessages} unread messages)` : 'Menu'}>
+                aria-label={waiting.length > 0 ? `Menu (${waiting.join(', ')})` : 'Menu'}>
                 <svg viewBox='0 0 24 24' width='30' height='30' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' aria-hidden='true'>
                     <path d={menuOpen ? 'M6 6l12 12M18 6L6 18' : 'M3 6h18M3 12h18M3 18h18'} />
                 </svg>
-                {unreadMessages > 0 && !menuOpen && <span className='menu-toggle-dot' aria-hidden='true' />}
+                {waiting.length > 0 && !menuOpen && <span className='menu-toggle-dot' aria-hidden='true' />}
             </button>
             <h1 id='title'>Rachel Ate It!</h1>
             <p id='phrase'>...so you know it's good!</p>
-            <span id='welcome' onClick={() => setMenuOpen(false)}>
-                {user && <span className='welcome-text'>Welcome, {user.name}!</span>}
-                <Link to='/messages' className='cart-icon-link messages-icon-link'
+            <span id='welcome' className={user ? 'signed-in' : undefined} onClick={() => setMenuOpen(false)}>
+                <Link to='/messages' className={`cart-icon-link messages-icon-link${user?.admin ? '' : ' beside-cart'}`}
                     aria-label={unreadMessages > 0 ? `Messages (${unreadMessages} unread)` : 'Messages'}
                     title={user?.admin ? 'Customer messages' : 'Message Rachel'}>
                     {/* Envelope icon (Material Design "mail" path) */}
@@ -88,6 +93,10 @@ function Header({setUser, user, cartCount, unreadMessages}) {
                     </svg>
                 </Link>
                 )}
+                {user && (
+                    <AccountMenu name={user.name} newOrders={newOrders} orderUpdated={orderUpdated}
+                        news={accountNews} onLogOut={handleClick} />
+                )}
             </span>
             {menuOpen && <div className='menu-backdrop' onClick={closeMenu} />}
             <div id='site-menu' className={`header-menu${menuOpen ? ' open' : ''}`} onClick={handleMenuClick}>
@@ -98,18 +107,24 @@ function Header({setUser, user, cartCount, unreadMessages}) {
                         <Link id='rachel-made-it' to='/made-it' className='nav-links'>Rachel Made It</Link>
                         <Link id='rachel-ate-it' to='/ate-it' className='nav-links'>Rachel Ate It</Link>
                         <Link id='about' to='/about' className='nav-links'>About</Link>
-                        <Link id='account' to='/account' className='nav-links'>Account</Link>
+                        {/* Phones only; wider screens have it in the name menu in the header. */}
+                        <Link id='account' to='/account' className='nav-links account-link menu-only-link'
+                            aria-label={accountNews ? `Account (${accountNews})` : undefined}>
+                            Account
+                            {newOrders > 0 && (
+                                <span className='messages-icon-count' aria-hidden='true'>{newOrders > 99 ? '99+' : newOrders}</span>
+                            )}
+                            {orderUpdated && <span className='account-dot' aria-hidden='true' />}
+                        </Link>
                         {/* Phones only: the header bar has room for one icon (see mobile.css). */}
                         <Link to='/messages' className='nav-links menu-only-link'>
                             Messages{unreadMessages > 0 && ` (${unreadMessages} new)`}
                         </Link>
-
                     </ul>
                     <SearchBox />
-
                 </nav>
                 {user ? (
-                    <Link id='nav-links-button' to='/home'>
+                    <Link id='nav-links-button' className='menu-logout' to='/home'>
                         <Button
                             onClick={handleClick}
                             variant='container'

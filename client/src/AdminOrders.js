@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import OrderTotals from './OrderTotals'
@@ -86,20 +86,31 @@ function StatusPicker({ order, onUpdated }) {
 }
 
 // Every placed order across all customers, for the shop admin.
-function AdminOrders() {
+function AdminOrders({ newCount = 0, onSeen }) {
     const [orders, setOrders] = useState(null)
     const [error, setError] = useState("")
     const [filter, setFilter] = useState('all')
 
+    // Loads on arrival, and again when an order comes in while the page is open.
+    const loaded = useRef(false)
     useEffect(() => {
+        if (loaded.current && newCount === 0) return
+        loaded.current = true
         fetch('/admin/orders')
         .then(r => r.ok ? r.json() : Promise.reject())
-        .then(setOrders)
+        .then(fresh => {
+            // Keep the "New" tags from earlier loads until she leaves the page.
+            setOrders(old => {
+                const tagged = new Set((old || []).filter(o => o.new_order).map(o => o.id))
+                return fresh.map(o => tagged.has(o.id) ? { ...o, new_order: true } : o)
+            })
+            onSeen?.()
+        })
         .catch(() => setError("Couldn't load orders."))
-    }, [])
+    }, [newCount, onSeen])
 
     function replaceOrder(updated) {
-        setOrders(orders => orders.map(o => o.id === updated.id ? updated : o))
+        setOrders(orders => orders.map(o => o.id === updated.id ? { ...updated, new_order: o.new_order } : o))
     }
 
     const current = FILTERS.find(f => f.key === filter)
@@ -129,7 +140,8 @@ function AdminOrders() {
                                 <div key={order.id} className='order-card'>
                                     <div className='order-card-header'>
                                         <div>
-                                            <span className='order-number'>Order #{order.id}</span><br />
+                                            <span className='order-number'>Order #{order.id}</span>
+                                            {order.new_order && <span className='custom-badge custom-badge-inline'>New</span>}<br />
                                             <span className='order-dates'>
                                                 {[`Placed ${formatDate(order.created_at)}`, whenText(order)].filter(Boolean).join(' · ')}
                                             </span>

@@ -5,10 +5,14 @@ Rails.application.routes.draw do
   resources :reviews do
     resources :replies, only: [:create]
   end
-  resources :replies, only: [:update, :destroy]
+  resources :replies, only: [:update, :destroy] do
+    resources :replies, only: [:create]
+  end
   resources :cart_items, only: [:index, :create, :update, :destroy]
   resources :orders, only: [:index, :create, :update] do
     get :confirm_payment, on: :collection
+    get :unseen_count, on: :collection
+    get :contact_details, on: :collection
     patch :cancel, on: :member
     patch :items, on: :member, action: :update_items
     patch :address, on: :member, action: :update_address
@@ -30,7 +34,9 @@ Rails.application.routes.draw do
   end
   
   namespace :admin do
-    resources :orders, only: [:index, :update]
+    resources :orders, only: [:index, :update] do
+      get :unseen_count, on: :collection
+    end
     resources :checkouts, only: [:index]
   end
 

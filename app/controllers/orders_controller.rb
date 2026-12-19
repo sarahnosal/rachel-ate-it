@@ -7,7 +7,27 @@ class OrdersController < ApplicationController
     before_action :forbid_admin, only: [:create]
 
     def index
-        render json: @current_user.orders.visible.includes(:payments, order_items: :baked_good).order(created_at: :desc)
+        orders = @current_user.orders.visible.includes(:payments, order_items: :baked_good).order(created_at: :desc)
+        render json: orders
+        # Seeing the list clears the header's dot.
+        Order.where(id: orders.map(&:id), unseen_by_customer: true).update_all(unseen_by_customer: false)
+    end
+
+    # For the dot on the header's Account link.
+    def unseen_count
+        render json: { count: @current_user.orders.visible.where(unseen_by_customer: true).count }
+    end
+
+    # What checkout starts filled in with: the latest of each from the orders they've
+    # placed. A pickup order has no address, so that can come from an older one.
+    def contact_details
+        orders = @current_user.orders.visible.order(created_at: :desc).to_a
+        address = orders.find { |o| o.address_line1.present? }
+        render json: {
+            email: orders.first&.email,
+            phone: orders.find { |o| o.phone.present? }&.phone,
+            **Order::ADDRESS_PARTS.index_with { |part| address&.public_send(part) }
+        }
     end
 
     # Creates an unpaid order and returns the Stripe page to pay on.

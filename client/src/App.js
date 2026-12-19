@@ -55,13 +55,50 @@ function App() {
     return () => clearInterval(timer)
   }, [user, pathname, refreshUnreadMessages])
 
+  // Orders placed since Rachel last looked, shown on the header's Account link.
+  const [newOrders, setNewOrders] = useState(0)
+
+  const refreshNewOrders = useCallback(() => {
+    fetch('/admin/orders/unseen_count')
+      .then((r) => (r.ok ? r.json() : { count: 0 }))
+      .then((data) => setNewOrders(data.count))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!user?.admin) { setNewOrders(0); return }
+    refreshNewOrders()
+    const timer = setInterval(() => { if (!document.hidden) refreshNewOrders() }, 60000)
+    return () => clearInterval(timer)
+  }, [user, pathname, refreshNewOrders])
+
+  // Whether Rachel has changed an order's status since this customer last looked:
+  // the dot on the header's Account link.
+  const [orderUpdated, setOrderUpdated] = useState(false)
+
+  const refreshOrderUpdates = useCallback(() => {
+    fetch('/orders/unseen_count')
+      .then((r) => (r.ok ? r.json() : { count: 0 }))
+      .then((data) => setOrderUpdated(data.count > 0))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!user || user.admin) { setOrderUpdated(false); return }
+    refreshOrderUpdates()
+    const timer = setInterval(() => { if (!document.hidden) refreshOrderUpdates() }, 60000)
+    return () => clearInterval(timer)
+  }, [user, pathname, refreshOrderUpdates])
+
   // Otherwise logged-in users would briefly see the guest version of each page.
   if (!checkedLogin) return null
 
   return (
     <LoginPromptProvider setUser={setUser}>
-      <Header setUser={setUser} user={user} cartCount={cartCount} unreadMessages={unreadMessages}/>
-      <HomePage setUser={setUser} user={user} onCartChange={refreshCartCount} onMessagesRead={refreshUnreadMessages}/>
+      <Header setUser={setUser} user={user} cartCount={cartCount} unreadMessages={unreadMessages} newOrders={newOrders} orderUpdated={orderUpdated}/>
+      <HomePage setUser={setUser} user={user} onCartChange={refreshCartCount} onMessagesRead={refreshUnreadMessages}
+        newOrders={newOrders} onOrdersSeen={refreshNewOrders}
+        orderUpdated={orderUpdated} onOrderUpdatesSeen={refreshOrderUpdates}/>
     </LoginPromptProvider>
   );
 }

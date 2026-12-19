@@ -88,7 +88,7 @@
         grid-row: 1 / 3;
         position: static;
     }
-    .welcome-text {
+    .account-menu {
         display: none; /* it's in the menu instead */
     }
     .cart-icon-link {
@@ -96,7 +96,7 @@
     }
     /* One icon fits in the bar: customers keep the cart and find Messages in the
        menu; the admin, who has no cart, keeps the envelope. */
-    .messages-icon-link:not(:last-child) {
+    .messages-icon-link.beside-cart {
         display: none;
     }
     .nav-menu .menu-only-link {
@@ -594,5 +594,17 @@
     }
     .made-it .menu-item-actions .review-link + .review-link {
         margin-top: 8px;
+    }
+}
+
+/* In the hamburger menu the Account link is the full width, so its dot or count sits
+   right after the word, not in the far corner. */
+@media only screen and (max-width: 900px) {
+    .nav-menu .account-link .account-dot,
+    .nav-menu .account-link .messages-icon-count {
+        display: inline-block;
+        position: static;
+        margin-left: 8px;
+        vertical-align: middle;
     }
 }

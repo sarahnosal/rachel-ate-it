@@ -1,5 +1,5 @@
 class ReplySerializer < ActiveModel::Serializer
-  attributes :id, :body, :user_id, :user, :by_owner
+  attributes :id, :parent_id, :body, :user_id, :user, :by_owner
 
   def user
     object.user.name

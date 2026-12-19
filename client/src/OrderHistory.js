@@ -214,21 +214,33 @@ function OrderActions({ order, onUpdated, onNotice }) {
     )
 }
 
-function OrderHistory() {
+function OrderHistory({ hasUpdates, onSeen }) {
     const [orders, setOrders] = useState(null)
     const [error, setError] = useState("")
     const [notice, setNotice] = useState("")
     const location = useLocation()
     const history = useHistory()
 
+    const loaded = useRef(false)
+    const loadOrders = () => fetch('/orders')
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(fresh => {
+            loaded.current = true
+            setOrders(fresh)
+            onSeen?.()
+        })
+        .catch(() => setError("Couldn't load your orders."))
+
+    // Rachel changed a status while this page was open.
+    useEffect(() => {
+        if (hasUpdates && loaded.current) loadOrders()
+    // loadOrders is new on every render; only a new update should reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [hasUpdates])
+
     useEffect(() => {
         const params = new URLSearchParams(location.search)
         const sessionId = params.get('payment_session')
-        const loadOrders = () => fetch('/orders')
-            .then(r => r.ok ? r.json() : Promise.reject())
-            .then(setOrders)
-            .catch(() => setError("Couldn't load your orders."))
-
         if (params.get('payment') === 'cancelled') {
             setNotice("Payment cancelled. Your order wasn't changed and you weren't charged.")
             history.replace('/account')

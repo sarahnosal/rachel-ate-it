@@ -135,3 +135,38 @@ describe('a session that ended', () => {
         expect(screen.getByDisplayValue('pat@example.com')).toBeInTheDocument()
     })
 })
+
+describe('someone who has ordered before', () => {
+    const last = {
+        email: 'pat@example.com', phone: '(555) 234-5678',
+        address_line1: '123 Main St', address_line2: null, city: 'Chicago', state: 'IL', zip: '60601',
+    }
+    const respond = data => Promise.resolve({ ok: true, json: () => Promise.resolve(data) })
+    let answer
+
+    beforeEach(() => {
+        global.fetch = jest.fn(url => url === '/orders/contact_details'
+            ? new Promise(resolve => { answer = () => resolve(respond(last)) })
+            : respond(cart))
+    })
+
+    test('finds their email, phone and address filled in', async () => {
+        await phoneField()
+        answer()
+        expect(await screen.findByDisplayValue('pat@example.com')).toBeInTheDocument()
+        expect(screen.getByPlaceholderText('(555) 123-4567')).toHaveValue('(555) 234-5678')
+        userEvent.click(screen.getByLabelText(/Delivery/))
+        expect(screen.getByLabelText('Street address')).toHaveValue('123 Main St')
+        expect(screen.getByLabelText('City')).toHaveValue('Chicago')
+        expect(screen.getByLabelText('State')).toHaveValue('IL')
+        expect(screen.getByLabelText('ZIP code')).toHaveValue('60601')
+    })
+
+    test('keeps anything they typed first', async () => {
+        await phoneField()
+        userEvent.type(screen.getByLabelText('Email'), 'new@example.com')
+        answer()
+        expect(await screen.findByDisplayValue('(555) 234-5678')).toBeInTheDocument()
+        expect(screen.getByLabelText('Email')).toHaveValue('new@example.com')
+    })
+})

@@ -147,6 +147,29 @@ RSpec.describe "Replies", type: :request do
         expect(body["replies"].map { |r| r["body"] }).to eq(["Agreed"])
       end
 
+      it "lets replies be replied to, all in the same thread" do
+        login(other)
+        send_reply("First")
+        first_id = body["id"]
+
+        post "/replies/#{first_id}/replies", params: { reply: { body: "Talking to myself" } }, as: :json
+        expect(response).to have_http_status(:forbidden)
+
+        login(author)
+        post "/replies/#{first_id}/replies", params: { reply: { body: "Second" } }, as: :json
+        expect(response).to have_http_status(:created)
+        second_id = body["id"]
+        expect(body["parent_id"]).to eq(first_id)
+
+        login(other)
+        post "/replies/#{second_id}/replies", params: { reply: { body: "Third" } }, as: :json
+        expect(response).to have_http_status(:created)
+        expect(thread.map { |r| r["body"] }).to eq(%w[First Second Third])
+
+        delete "/replies/#{first_id}"
+        expect(thread).to be_empty
+      end
+
       it "goes away with the post it was under" do
         login(other)
         send_reply

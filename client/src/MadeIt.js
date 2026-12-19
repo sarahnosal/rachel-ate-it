@@ -2,6 +2,8 @@ import React, { useLayoutEffect } from 'react'
 import Box from '@mui/material/Box';
 import { Link, useHistory, useLocation } from 'react-router-dom'
 import CategoryFilter from './CategoryFilter'
+import MenuCartControl from './MenuCartControl'
+import useMenuCart from './useMenuCart'
 import { CATEGORIES, categoryLabel } from './categories'
 
 // The checked categories live in the URL (?category=cake,bars), so they survive a
@@ -11,7 +13,8 @@ function categoriesFromSearch(search) {
     return CATEGORIES.map(c => c.value).filter(v => wanted.includes(v))
 }
  
-function MadeIt({bakedGoods, user}){
+function MadeIt({bakedGoods, user, onCartChange}){
+    const cart = useMenuCart(user, onCartChange)
     const history = useHistory()
     const location = useLocation()
     const scrollToId = location.state?.scrollToId
@@ -76,7 +79,12 @@ function MadeIt({bakedGoods, user}){
                    <Box key={bakedGood.id} id={`menu-item-${bakedGood.id}`} sx={{display: 'inline-flex', alignItems: 'center', padding: '20px'}} className='foodItem'>
                         <Link to={`/made-it/${bakedGood.id}`} ><img className='foodImage' src={bakedGood.image} alt={bakedGood.name}/></Link><br />
                         <Box sx={{display: 'block', maxWidth: '600px', padding: '25px'}}className='desc'>
-                            <span className='foodName'>{bakedGood.name}</span><hr id='hr'/>
+                            <div className='food-title-row'>
+                                <span className='foodName'>{bakedGood.name}</span>
+                                {/* Showcases aren't for sale, and the admin doesn't shop. */}
+                                {!bakedGood.showcase && !user?.admin && <MenuCartControl bakedGood={bakedGood} cart={cart} />}
+                            </div>
+                            <hr id='hr'/>
                             {bakedGood.showcase ? (
                                 // A finished custom order: shown off, not sold. Customers ask for one like it.
                                 <span className='foodPrice'>

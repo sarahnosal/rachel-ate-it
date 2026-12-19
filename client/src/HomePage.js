@@ -28,7 +28,7 @@ function photosAcross() {
     return 4
 }
 
-function HomePage({user, onCartChange, onMessagesRead}) {
+function HomePage({user, onCartChange, onMessagesRead, newOrders, onOrdersSeen, orderUpdated, onOrderUpdatesSeen}) {
     const [blogs, setBlogs] = useState([])
     const [bakedGoods, setBakedGoods] = useState([])
     const [across, setAcross] = useState(photosAcross)
@@ -80,7 +80,7 @@ function HomePage({user, onCartChange, onMessagesRead}) {
 
             </Route>
             <Route exact path='/made-it'>
-                <MadeIt bakedGoods={bakedGoods} user={user} />
+                <MadeIt bakedGoods={bakedGoods} user={user} onCartChange={onCartChange} />
             </Route>
             <Route exact path='/made-it/new'>
                 {adminOnly(<AddBakedGood onAdded={bg => setBakedGoods(goods => [...goods, bg])} />, '/made-it')}
@@ -117,7 +117,8 @@ function HomePage({user, onCartChange, onMessagesRead}) {
             </Route>
             <Route exact path='/account'>
                 {user
-                    ? <Account user={user}/>
+                    ? <Account user={user} newOrders={newOrders} onOrdersSeen={onOrdersSeen}
+                        orderUpdated={orderUpdated} onOrderUpdatesSeen={onOrderUpdatesSeen}/>
                     : <LoginRequired title='Your Account' buttonText='Login/Signup'
                         message='Log in or create an account to see your orders, reviews and comments.' />}
             </Route>

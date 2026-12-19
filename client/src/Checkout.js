@@ -12,6 +12,18 @@ function today() {
     return d.toISOString().slice(0, 10)
 }
 
+// The form with its empty contact fields filled from `last` (GET /orders/contact_details).
+function prefill(form, last) {
+    const filled = { ...form }
+    if (!filled.email && last.email) filled.email = last.email
+    // Old orders can hold a phone number that wouldn't pass now; leave those out.
+    if (!filled.phone && last.phone && isValidPhone(last.phone)) filled.phone = formatPhone(last.phone)
+    // The address goes in whole, never mixed with one they've started typing.
+    const parts = Object.keys(addressFrom())
+    if (last.address_line1 && parts.every(part => !form[part])) Object.assign(filled, addressFrom(last))
+    return filled
+}
+
 function Checkout({ user }) {
     const [items, setItems] = useState(null)
     const [loadError, setLoadError] = useState("")
@@ -41,6 +53,17 @@ function Checkout({ user }) {
     // Bumped when the server says prices changed, to reload them.
     const [reload, setReload] = useState(0)
     const requireLogin = useRequireLogin()
+
+    // Fills in their email, phone and address from earlier orders. Anything already
+    // typed stays, and so does what was restored after a cancelled payment.
+    const restored = useRef(paymentCancelled && sessionStorage.getItem('checkoutForm') !== null)
+    useEffect(() => {
+        if (restored.current) return
+        fetch('/orders/contact_details')
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(last => setForm(current => prefill(current, last)))
+        .catch(() => {}) // they can still type it
+    }, [])
 
     useEffect(() => {
         fetch('/cart_items')

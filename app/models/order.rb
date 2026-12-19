@@ -110,7 +110,7 @@ class Order < ApplicationRecord
     def mark_paid!
         return unless status == "awaiting_payment"
         transaction do
-            update!(status: "pending")
+            update!(status: "pending", unseen_by_admin: true)
             remove_from_cart!
             # Any other unpaid checkout for this cart is now stale.
             user.orders.where(status: "awaiting_payment").where.not(id: id).find_each do |other|
@@ -160,6 +160,7 @@ class Order < ApplicationRecord
                 errors.add(:status, "isn't an option for a #{fulfillment} order")
                 raise ActiveRecord::RecordInvalid, self
             end
+            self.unseen_by_customer = true if new_status != status
             update!(status: new_status)
         end
         self

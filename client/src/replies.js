@@ -21,3 +21,9 @@ export function confirmDelete(post, noun) {
     const replies = count === 1 ? 'the reply' : `the ${count} replies`
     return window.confirm(`Delete your ${noun}? This also deletes ${replies} under it.`)
 }
+
+// The ids of a reply and everything under it.
+export function withDescendants(replies, id) {
+    return replies.filter(r => r.parent_id === id)
+        .reduce((ids, child) => ids.concat(withDescendants(replies, child.id)), [id])
+}

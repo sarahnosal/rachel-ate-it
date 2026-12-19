@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_18_100000) do
+ActiveRecord::Schema.define(version: 2026_12_19_140000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
@@ -144,6 +144,8 @@ ActiveRecord::Schema.define(version: 2026_12_18_100000) do
     t.string "city"
     t.string "state"
     t.string "zip"
+    t.boolean "unseen_by_admin", default: false, null: false
+    t.boolean "unseen_by_customer", default: false, null: false
     t.index ["user_id"], name: "index_orders_on_user_id"
   end
 
@@ -170,7 +172,9 @@ ActiveRecord::Schema.define(version: 2026_12_18_100000) do
     t.text "body", null: false
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+    t.bigint "parent_id"
     t.index ["comment_id"], name: "index_replies_on_comment_id"
+    t.index ["parent_id"], name: "index_replies_on_parent_id"
     t.index ["review_id"], name: "index_replies_on_review_id"
     t.index ["user_id"], name: "index_replies_on_user_id"
     t.check_constraint "num_nonnulls(review_id, comment_id) = 1", name: "replies_one_parent"
@@ -213,6 +217,7 @@ ActiveRecord::Schema.define(version: 2026_12_18_100000) do
   add_foreign_key "orders", "users"
   add_foreign_key "payments", "orders"
   add_foreign_key "replies", "comments", on_delete: :cascade
+  add_foreign_key "replies", "replies", column: "parent_id", on_delete: :cascade
   add_foreign_key "replies", "reviews", on_delete: :cascade
   add_foreign_key "replies", "users"
 end
