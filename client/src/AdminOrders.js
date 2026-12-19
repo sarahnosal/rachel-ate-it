@@ -131,7 +131,7 @@ function AdminOrders() {
                                         <div>
                                             <span className='order-number'>Order #{order.id}</span><br />
                                             <span className='order-dates'>
-                                                Placed {formatDate(order.created_at)} · {whenText(order)}
+                                                {[`Placed ${formatDate(order.created_at)}`, whenText(order)].filter(Boolean).join(' · ')}
                                             </span>
                                         </div>
                                         <StatusPicker order={order} onUpdated={replaceOrder} />

@@ -8,7 +8,7 @@ import { useRequireLogin } from './LoginPrompt'
 
 
 function BlogPage({user}){
-    const params = useParams()
+    const { id } = useParams()
     const requireLogin = useRequireLogin()
     const [blogPost, setBlogPost] = useState({})
     const [isOpen, setIsOpen] = useState(false)
@@ -17,17 +17,18 @@ function BlogPage({user}){
     const [errors, setErrors] = useState([])
 
     useEffect(() => {
-        fetch(`/blogs/${params.id}`)
+        fetch(`/blogs/${id}`)
         .then(r=>r.json())
         .then(data => {
             setBlogPost(data)
             setComments(data.comments)
         })
-    }, [params])
+    }, [id])
 
     function closeModal() {
         setIsOpen(false)
         setBcomment("")
+        setErrors([])
     }
     function handleUpdate(updatedComment){
         setComments((comments) => 

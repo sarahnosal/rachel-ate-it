@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Checkout from './Checkout'
+import { LoginPromptProvider } from './LoginPrompt'
 import { formatPhone } from './orderRules'
 
 const cart = [{ id: 1, baked_good_id: 1, name: 'Cookie', price: 5, quantity: 2, image: '/image/Cookie.jpeg' }]
@@ -114,5 +115,23 @@ describe('the delivery address', () => {
     test("isn't shown for pickup", async () => {
         await phoneField()
         expect(screen.queryByLabelText('Street address')).not.toBeInTheDocument()
+    })
+})
+
+describe('a session that ended', () => {
+    test('asks them to log in again and keeps the form', async () => {
+        render(
+            <MemoryRouter>
+                <LoginPromptProvider setUser={() => {}}><Checkout user={{ id: 1, name: 'Pat' }} /></LoginPromptProvider>
+            </MemoryRouter>
+        )
+        userEvent.type(await screen.findByLabelText('Email'), 'pat@example.com')
+        fireEvent.change(screen.getByLabelText('Pickup date'), { target: { value: '2099-01-01' } })
+
+        global.fetch.mockImplementationOnce(() => Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({ errors: 'Not authorized' }) }))
+        userEvent.click(screen.getByRole('button', { name: /continue to payment/i }))
+
+        expect(await screen.findByText('Log in to continue to payment.')).toBeInTheDocument()
+        expect(screen.getByDisplayValue('pat@example.com')).toBeInTheDocument()
     })
 })

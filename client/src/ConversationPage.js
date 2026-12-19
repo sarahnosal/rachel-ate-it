@@ -23,6 +23,7 @@ function ConversationPage({ user, onRead, bakedGoods, onCartChange }) {
             .then(r => r.ok ? r.json() : Promise.reject(r.status))
             .then(data => {
                 setConversation(data)
+                setLoadError('')
                 onRead()
             })
             .catch(status => setLoadError(status === 404
@@ -66,7 +67,8 @@ function ConversationPage({ user, onRead, bakedGoods, onCartChange }) {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && reply.trim() && !sending) handleSubmit(e)
     }
 
-    if (loadError) {
+    // A failed refresh leaves the thread on screen; the next one tries again.
+    if (loadError && !conversation) {
         return (
             <div className='messages-page'>
                 <h2 id='food-title'>Messages</h2>

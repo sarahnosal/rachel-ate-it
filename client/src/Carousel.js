@@ -32,7 +32,7 @@ function edgeSpeed(element, clientX) {
 }
 
 function Carousel({items, basePath, show, infiniteLoop}) {
-    const [currentIndex, setCurrentIndex] = useState(infiniteLoop ? show : 0)
+    const [currentIndex, setCurrentIndex] = useState(infiniteLoop && items.length > show ? show : 0)
     const [length, setLength] = useState(items.length)
 
     const [touchPosition, setTouchPosition] = useState(null)

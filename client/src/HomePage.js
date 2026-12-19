@@ -69,12 +69,12 @@ function HomePage({user, onCartChange, onMessagesRead}) {
                 <h2 id='food-title'>Rachel Made It!</h2>
                 <div className='home-carousel'>
                     {bakedGoods.length > 0 ?
-                    <Carousel key={across} items={bakedGoods} basePath='/made-it' show={across} infiniteLoop={true}/> : <p>Baked Goods Loading...</p>}
+                    <Carousel key={`${across}-${bakedGoods.length}`} items={bakedGoods} basePath='/made-it' show={across} infiniteLoop={true}/> : <p>Baked Goods Loading...</p>}
                 </div>
                 <h2 id='blog-title'>Rachel Ate It!</h2>
                 <div className='home-carousel'>
                     {blogs.length > 0 ?
-                    <Carousel key={across} items={blogs} basePath='/ate-it' show={across} infiniteLoop={true}/> : <p>Blogs Loading....</p>}
+                    <Carousel key={`${across}-${blogs.length}`} items={blogs} basePath='/ate-it' show={across} infiniteLoop={true}/> : <p>Blogs Loading....</p>}
                 </div>
                 </div>
 

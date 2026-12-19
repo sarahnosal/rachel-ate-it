@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import OrderTotals from './OrderTotals'
+import { useRequireLogin } from './LoginPrompt'
 import AddressFields, { addressFrom } from './AddressFields'
 import { deliveryFee, isValidPhone, formatPhone, caretAfterDigits, PHONE_ERROR, DELIVERY_ESTIMATE, deliveryEstimate } from './orderRules'
 
@@ -39,6 +40,7 @@ function Checkout({ user }) {
 
     // Bumped when the server says prices changed, to reload them.
     const [reload, setReload] = useState(0)
+    const requireLogin = useRequireLogin()
 
     useEffect(() => {
         fetch('/cart_items')
@@ -99,14 +101,19 @@ function Checkout({ user }) {
                 expected_subtotal: subtotal,
             }),
         })
-        .then(r => r.json().then(data => ({ ok: r.ok, data })))
-        .then(({ ok, data }) => {
-            if (ok && data.checkout_url) {
+        .then(r => r.json().then(data => ({ ok: r.ok, status: r.status, data })))
+        .then(({ ok, status, data }) => {
+            if (status === 401) {
+                // Logged out since the page loaded, e.g. in another tab. What they typed stays.
+                requireLogin('Log in to continue to payment.', () => setReload(n => n + 1))
+                setSubmitting(false)
+            } else if (ok && data.checkout_url) {
                 // Off to Stripe to pay. The cart is emptied once payment succeeds.
                 sessionStorage.setItem('checkoutForm', JSON.stringify(form))
                 window.location.assign(data.checkout_url)
             } else {
-                setErrors(data.errors || ["Something went wrong placing your order."])
+                // Some errors come as one string rather than a list.
+                setErrors([].concat(data.errors || "Something went wrong placing your order."))
                 if (data.price_changed) setReload(n => n + 1)
                 setSubmitting(false)
             }

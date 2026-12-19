@@ -7,5 +7,5 @@ class Review < ApplicationRecord
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
     validates :score, :comment, :user_id, :baked_good_id, presence: true
-    validates :score, numericality: { greater_than_or_equal_to: 1, less_than_or_equal_to: 5}
+    validates :score, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 5 }
 end

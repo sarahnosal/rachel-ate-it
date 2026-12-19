@@ -80,6 +80,8 @@ export function formatDate(isoDate) {
 // When the customer gets the order: a chosen pickup date, or a delivery estimate.
 export function whenText(order) {
     if (order.fulfillment === 'delivery') {
+        // Nothing left to estimate once it's on its way or called off.
+        if (['cancelled', 'shipped', 'picked_up'].includes(order.status)) return ''
         return `Estimated delivery ${deliveryEstimate(order.created_at)}`
     }
     return `Pickup ${formatDate(order.pickup_date)}`
