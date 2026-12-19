@@ -59,9 +59,11 @@ class BakedGoodsController < ApplicationController
 
     # GET /baked_goods/:id/photo: an uploaded photo's bytes. The URL changes whenever
     # the item does (?v=...), so browsers can keep it cached for a long time.
+    # A custom item's photo is only for its customer and Rachel, and isn't kept in shared caches.
     def photo
         photo = BakedGoodPhoto.find_by!(baked_good_id: params[:id])
-        expires_in 1.year, public: true
+        return render_not_found unless photo.baked_good.visible_to?(current_user)
+        expires_in 1.year, public: !photo.baked_good.custom?
         send_data photo.data, type: photo.content_type, disposition: "inline"
     end
 

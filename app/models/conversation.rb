@@ -12,6 +12,7 @@ class Conversation < ApplicationRecord
     validates :subject, presence: true, length: { maximum: MAX_SUBJECT }
     validates :baked_good, presence: { message: "isn't on the menu anymore" }, if: :baked_good_id?
     validate :order_is_the_customers
+    validate :baked_good_is_visible_to_customer, on: :create
 
     scope :latest_first, -> { order(last_message_at: :desc, id: :desc) }
 
@@ -86,6 +87,12 @@ class Conversation < ApplicationRecord
     end
 
     private
+
+    # Someone else's custom item reads the same as one that doesn't exist.
+    def baked_good_is_visible_to_customer
+        return unless baked_good && !baked_good.visible_to?(user)
+        errors.add(:baked_good, "isn't on the menu anymore")
+    end
 
     def order_is_the_customers
         return if order_id.blank?
